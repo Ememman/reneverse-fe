@@ -15,8 +15,8 @@ body:
       description: Where would this feature live?
       options:
         - Frontend (Next.js)
-        - Backend (NestJS)
-        - Full Stack (Next.js + NestJS)
+        - Backend
+        - Full Stack
         - UI / UX Design
         - Infrastructure / CI
     validations:

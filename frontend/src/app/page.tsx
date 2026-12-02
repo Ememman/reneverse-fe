@@ -36,14 +36,14 @@ async function CatalogSection() {
       ) : (
         <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-8 text-center dark:border-zinc-700 dark:bg-zinc-900">
           <h3 className="text-base font-semibold">
-            Start the NestJS API to load the catalog
+            Connect the Backend API to load the catalog
           </h3>
           <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-            Run{" "}
+            Start the backend API server (configured via{" "}
             <code className="rounded bg-zinc-100 px-2 py-0.5 font-mono text-xs dark:bg-zinc-800">
-              cd backend &amp;&amp; npm run start:dev
-            </code>{" "}
-            then refresh this page to see the seeded Manhwa titles from{" "}
+              NEXT_PUBLIC_API_URL
+            </code>
+            ) then refresh this page to load Manhwa titles from{" "}
             <code className="font-mono text-xs">{API_BASE_URL}/manhwa</code>.
           </p>
         </div>
@@ -73,21 +73,17 @@ export default function HomePage() {
     <div className="space-y-10">
       <section className="rounded-3xl bg-gradient-to-br from-indigo-600 via-violet-600 to-zinc-900 p-8 text-white shadow-lg sm:p-10">
         <p className="text-xs font-semibold uppercase tracking-widest text-indigo-200">
-          Next.js + NestJS Manhwa Platform
+          Next.js Manhwa Platform
         </p>
         <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">
           Discover &amp; Read Your Next Favorite Manhwa
         </h1>
         <p className="mt-3 max-w-2xl text-sm text-indigo-100 sm:text-base">
-          Starter full-stack scaffold featuring a NestJS REST API in{" "}
-          <code className="rounded bg-white/15 px-1.5 py-0.5 font-mono text-xs">
-            backend/
-          </code>{" "}
-          and a Next.js App Router frontend in{" "}
+          Next.js App Router frontend in{" "}
           <code className="rounded bg-white/15 px-1.5 py-0.5 font-mono text-xs">
             frontend/
-          </code>
-          .
+          </code>{" "}
+          ready to connect to the backend API.
         </p>
       </section>
 

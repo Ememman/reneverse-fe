@@ -9,7 +9,7 @@ body:
       label: Scope
       options:
         - Frontend (Next.js)
-        - Backend (NestJS)
+        - Backend
         - Monorepo / Root
         - Documentation
         - CI / CD

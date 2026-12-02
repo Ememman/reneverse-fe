@@ -15,7 +15,7 @@ Closes #
 
 ## Scope
 - [ ] Frontend (`frontend/` — Next.js)
-- [ ] Backend (`backend/` — NestJS)
+- [ ] Backend
 - [ ] Configuration / Root / GitHub templates
 
 ## Changes Made
@@ -35,7 +35,7 @@ Closes #
 ## Checklist
 - [ ] Code follows the project's linting and formatting standards
 - [ ] Frontend builds cleanly (`cd frontend && npm run build`)
-- [ ] Backend builds and tests pass (`cd backend && npm run build && npm test`)
+- [ ] Backend builds and tests pass (if applicable)
 - [ ] Added or updated tests where applicable
 - [ ] Updated `.env.example` or documentation if new environment variables or configs were added
 - [ ] No secrets, `.env` files, or debug artifacts are committed

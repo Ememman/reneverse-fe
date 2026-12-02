@@ -15,8 +15,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "MANHWA — Webtoon & Manhwa Reader",
-  description:
-    "Full-stack Manhwa discovery and reading platform built with Next.js and NestJS.",
+  description: "Manhwa discovery and reading platform built with Next.js.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -31,7 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
         </main>
         <footer className="border-t border-zinc-200 py-6 text-center text-xs text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
-          MANHWA Platform — Next.js Frontend + NestJS Backend Scaffolding
+          MANHWA Platform — Next.js Frontend
         </footer>
       </body>
     </html>

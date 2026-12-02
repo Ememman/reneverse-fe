@@ -1,6 +1,6 @@
 # MANHWA
 
-Full-stack Manhwa discovery and reading platform scaffolded with **Next.js** (frontend) and **NestJS** (backend).
+Manhwa discovery and reading platform featuring a **Next.js** frontend. The backend API is maintained/implemented separately (to be added in `backend/` or connected via `NEXT_PUBLIC_API_URL`).
 
 ## Repository Structure
 
@@ -13,14 +13,6 @@ MANHWA/
 │   │   ├── feature_request.yml
 │   │   └── task.yml
 │   └── PULL_REQUEST_TEMPLATE.md
-├── backend/                     # NestJS REST API (TypeScript, Vitest, Oxlint)
-│   ├── src/
-│   │   ├── manhwa/              # Manhwa domain module (controller, service, DTO, entity)
-│   │   ├── app.controller.ts    # /api/health endpoint
-│   │   ├── app.module.ts
-│   │   └── main.ts              # Global /api prefix + CORS setup (port 4000)
-│   ├── test/                    # E2E tests
-│   └── .env.example
 ├── frontend/                    # Next.js App Router (TypeScript, Tailwind CSS)
 │   ├── src/
 │   │   ├── app/
@@ -28,7 +20,7 @@ MANHWA/
 │   │   │   ├── layout.tsx       # Root layout with navigation
 │   │   │   └── page.tsx         # Featured catalog page
 │   │   ├── components/          # Reusable UI components (Navbar, ManhwaCard)
-│   │   ├── lib/                 # Typed NestJS API client
+│   │   ├── lib/                 # Typed REST API client
 │   │   └── types/               # Frontend domain TypeScript types
 │   └── .env.example
 └── package.json                 # Convenience root scripts
@@ -43,54 +35,43 @@ MANHWA/
 
 ### 1. Environment Variables
 
-Copy the example environment files if you want to customize ports or URLs:
+Copy the example environment file to configure the backend API URL (`NEXT_PUBLIC_API_URL`, defaults to `http://localhost:4000/api`):
 
 ```bash
-cp backend/.env.example backend/.env
 cp frontend/.env.example frontend/.env.local
 ```
 
 ### 2. Install Dependencies
 
-Dependencies are installed separately in each app:
-
 ```bash
-npm --prefix backend install
 npm --prefix frontend install
 ```
 
 ### 3. Run in Development
 
-Start the NestJS API (defaults to `http://localhost:4000/api`) and Next.js frontend (defaults to `http://localhost:3000`) in separate terminals:
+Start the Next.js frontend (defaults to `http://localhost:3000`):
 
 ```bash
-# Terminal 1 — Backend (NestJS)
-npm run dev:backend
-
-# Terminal 2 — Frontend (Next.js)
-npm run dev:frontend
+npm run dev
 ```
 
-## Starter API Endpoints
+## Expected Backend API Contract
+
+The frontend fetches data from `NEXT_PUBLIC_API_URL` (default: `http://localhost:4000/api`) and currently expects the following endpoints:
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
-| `GET` | `/api/health` | Service health check |
-| `GET` | `/api/manhwa` | List Manhwa catalog (optional `?search=`, `?genre=`, `?status=`) |
+| `GET` | `/api/manhwa` | List Manhwa catalog |
 | `GET` | `/api/manhwa/:slug` | Get Manhwa details and chapter list by slug |
 
 ## Verification Commands
 
 ```bash
-# Build both apps
+# Build frontend
 npm run build
 
-# Lint both apps
+# Lint frontend
 npm run lint
-
-# Run backend unit & E2E tests
-npm run test:backend
-npm run test:backend:e2e
 ```
 
 ## Contributing

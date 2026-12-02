@@ -15,7 +15,7 @@ body:
       description: Which part of the project is affected?
       options:
         - Frontend (Next.js)
-        - Backend (NestJS)
+        - Backend
         - Manhwa Reader / Chapters
         - Search / Catalog
         - Authentication / Users

@@ -16,8 +16,7 @@ async function ManhwaDetailContent({
       <div className="space-y-4 rounded-2xl border border-zinc-200 bg-white p-8 dark:border-zinc-800 dark:bg-zinc-900">
         <h1 className="text-2xl font-bold">Backend API unavailable</h1>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          Start the NestJS server in <code>backend/</code> to inspect this
-          series.
+          Start the backend API server to inspect this series.
         </p>
       </div>
     );
