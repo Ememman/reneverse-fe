@@ -1,0 +1,33 @@
+name: Chore / Technical Task
+description: Track refactoring, setup, documentation, or maintenance work
+title: "[Chore]: "
+labels: ["chore"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Scope
+      options:
+        - Frontend (Next.js)
+        - Backend (NestJS)
+        - Monorepo / Root
+        - Documentation
+        - CI / CD
+    validations:
+      required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: Task Description
+      description: Describe the work to be done and why it is needed.
+    validations:
+      required: true
+
+  - type: textarea
+    id: checklist
+    attributes:
+      label: Deliverables / Checklist
+      placeholder: |
+        - [ ] Task item 1
+        - [ ] Task item 2

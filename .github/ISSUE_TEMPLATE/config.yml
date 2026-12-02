@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Project README & Setup Guide
+    url: https://github.com/Ememman/MANHWA#readme
+    about: Check the README for local setup instructions before opening an issue.
