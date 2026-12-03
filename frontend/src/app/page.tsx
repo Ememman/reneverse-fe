@@ -1,68 +1,64 @@
+import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
-import { ManhwaCard } from "@/components/ManhwaCard";
-import { API_BASE_URL, getManhwaList } from "@/lib/api";
+import { ContinueReading } from "@/components/library/ContinueReading";
+import { MangaGrid, MangaGridSkeleton } from "@/components/manga/MangaCard";
+import { ApiNotice, EmptyState, SectionHeading } from "@/components/ui";
+import { load } from "@/lib/api/client";
+import { genresApi, mangaApi } from "@/lib/api/endpoints";
+import { MANGA_TYPES } from "@/types/api";
+import { TYPE_LABELS } from "@/lib/format";
 
-async function CatalogSection() {
-  const { data: catalog, apiOnline } = await getManhwaList();
+async function LatestSection() {
+  await connection();
+  const result = await load(() => mangaApi.list({ sort: "latest", limit: 18 }));
+
+  if (!result.ok) return <ApiNotice kind={result.error.kind} message={result.error.message} feature="The catalog" />;
+  if (result.data.data.length === 0)
+    return <EmptyState title="No titles yet" description="Once series are added to the database they'll appear here." />;
+
+  return <MangaGrid items={result.data.data} />;
+}
+
+async function CompletedSection() {
+  await connection();
+  const result = await load(() => mangaApi.list({ status: "completed", limit: 6 }));
+  if (!result.ok || result.data.data.length === 0) return null;
 
   return (
-    <section className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-bold tracking-tight">Featured Series</h2>
-        <span
-          className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium ${
-            apiOnline
-              ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
-              : "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"
-          }`}
-        >
-          <span
-            className={`h-2 w-2 rounded-full ${
-              apiOnline ? "bg-emerald-500" : "bg-amber-500"
-            }`}
-          />
-          {apiOnline
-            ? `Connected to ${API_BASE_URL}`
-            : `Backend offline (${API_BASE_URL})`}
-        </span>
-      </div>
-
-      {apiOnline && catalog.length > 0 ? (
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {catalog.map((manhwa) => (
-            <ManhwaCard key={manhwa.id} manhwa={manhwa} />
-          ))}
-        </div>
-      ) : (
-        <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-8 text-center dark:border-zinc-700 dark:bg-zinc-900">
-          <h3 className="text-base font-semibold">
-            Connect the Backend API to load the catalog
-          </h3>
-          <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-            Start the backend API server (configured via{" "}
-            <code className="rounded bg-zinc-100 px-2 py-0.5 font-mono text-xs dark:bg-zinc-800">
-              NEXT_PUBLIC_API_URL
-            </code>
-            ) then refresh this page to load Manhwa titles from{" "}
-            <code className="font-mono text-xs">{API_BASE_URL}/manhwa</code>.
-          </p>
-        </div>
-      )}
+    <section>
+      <SectionHeading
+        title="Completed Series"
+        subtitle="Binge from start to finish."
+        action={
+          <Link href="/browse?status=completed" className="text-sm font-medium text-violet-300 hover:underline">
+            View all →
+          </Link>
+        }
+      />
+      <MangaGrid items={result.data.data} />
     </section>
   );
 }
 
-function CatalogFallback() {
+async function GenreChips() {
+  await connection();
+  const result = await load(genresApi.list);
+  if (!result.ok || result.data.length === 0) return null;
+
   return (
-    <section className="space-y-4">
-      <div className="h-7 w-44 animate-pulse rounded-lg bg-zinc-200 dark:bg-zinc-800" />
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {[1, 2, 3].map((item) => (
-          <div
-            key={item}
-            className="h-72 animate-pulse rounded-2xl border border-zinc-200 bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900"
-          />
-        ))}
+    <section>
+      <SectionHeading title="Explore by Genre" />
+      <div className="flex flex-wrap gap-2">
+      {result.data.map((g) => (
+        <Link
+          key={g.id}
+          href={`/browse?genre=${g.slug}`}
+          className="rounded-full border border-line bg-surface-2 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-violet-500/60 hover:text-white"
+        >
+          {g.name}
+        </Link>
+      ))}
       </div>
     </section>
   );
@@ -70,25 +66,61 @@ function CatalogFallback() {
 
 export default function HomePage() {
   return (
-    <div className="space-y-10">
-      <section className="rounded-3xl bg-gradient-to-br from-indigo-600 via-violet-600 to-zinc-900 p-8 text-white shadow-lg sm:p-10">
-        <p className="text-xs font-semibold uppercase tracking-widest text-indigo-200">
-          Next.js Manhwa Platform
-        </p>
-        <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">
-          Discover &amp; Read Your Next Favorite Manhwa
+    <div className="space-y-12">
+      <section className="relative overflow-hidden rounded-3xl border border-line bg-gradient-to-br from-violet-700/40 via-fuchsia-700/20 to-transparent p-8 sm:p-12">
+        <div className="pointer-events-none absolute -right-16 -top-16 h-72 w-72 rounded-full bg-pink-500/20 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 left-1/3 h-72 w-72 rounded-full bg-violet-500/20 blur-3xl" />
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-violet-300">Your next obsession awaits</p>
+        <h1 className="mt-3 max-w-2xl text-4xl font-black tracking-tight sm:text-5xl">
+          Read <span className="text-gradient">manhwa</span>, manga &amp; manhua — all in one place.
         </h1>
-        <p className="mt-3 max-w-2xl text-sm text-indigo-100 sm:text-base">
-          Next.js App Router frontend in{" "}
-          <code className="rounded bg-white/15 px-1.5 py-0.5 font-mono text-xs">
-            frontend/
-          </code>{" "}
-          ready to connect to the backend API.
+        <p className="mt-4 max-w-xl text-zinc-300">
+          Bookmark your favorites, track every chapter you&apos;ve read, and jump back in exactly where you stopped.
         </p>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <Link href="/browse" className="btn btn-primary !px-5 !py-3">
+            Start browsing
+          </Link>
+          <Link href="/browse?type=manhwa" className="btn btn-ghost !px-5 !py-3">
+            Popular manhwa
+          </Link>
+        </div>
+        <div className="mt-8 flex flex-wrap gap-2">
+          {MANGA_TYPES.map((t) => (
+            <Link
+              key={t}
+              href={`/browse?type=${t}`}
+              className="rounded-lg bg-black/30 px-3 py-1.5 text-xs font-semibold text-white/90 ring-1 ring-white/10 hover:bg-black/50"
+            >
+              {TYPE_LABELS[t]}
+            </Link>
+          ))}
+        </div>
       </section>
 
-      <Suspense fallback={<CatalogFallback />}>
-        <CatalogSection />
+      <ContinueReading />
+
+      <section>
+        <SectionHeading
+          title="Latest Updates"
+          subtitle="Freshly updated series."
+          action={
+            <Link href="/browse" className="text-sm font-medium text-violet-300 hover:underline">
+              Browse all →
+            </Link>
+          }
+        />
+        <Suspense fallback={<MangaGridSkeleton count={12} />}>
+          <LatestSection />
+        </Suspense>
+      </section>
+
+      <Suspense fallback={null}>
+        <GenreChips />
+      </Suspense>
+
+      <Suspense fallback={null}>
+        <CompletedSection />
       </Suspense>
     </div>
   );
