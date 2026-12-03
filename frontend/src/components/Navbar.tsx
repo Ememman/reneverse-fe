@@ -1,14 +1,26 @@
 "use client";
 
+import {
+  ArrowRightFromSquare,
+  Bookmark,
+  ChevronDown,
+  Compass,
+  House,
+  Magnifier,
+  Person,
+} from "@gravity-ui/icons";
+import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
+import Skeleton from "react-loading-skeleton";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { ReneverseLogo } from "@/components/ReneverseLogo";
 
 const NAV = [
-  { href: "/", label: "Home" },
-  { href: "/browse", label: "Browse" },
-  { href: "/library", label: "Library" },
+  { href: "/", label: "Home", icon: House },
+  { href: "/browse", label: "Browse", icon: Compass },
+  { href: "/library", label: "Library", icon: Bookmark },
 ];
 
 function NavLinks({ variant }: { variant: "desktop" | "mobile" }) {
@@ -17,21 +29,29 @@ function NavLinks({ variant }: { variant: "desktop" | "mobile" }) {
 
   return (
     <>
-      {NAV.map((item) => (
-        <Link
-          key={item.href}
-          href={item.href}
-          className={
-            variant === "desktop"
-              ? `rounded-lg px-3 py-2 transition-colors ${
-                  isActive(item.href) ? "bg-surface-2 text-white" : "text-zinc-400 hover:text-white"
-                }`
-              : `rounded-lg px-3 py-1.5 ${isActive(item.href) ? "bg-surface-2 text-white" : "text-zinc-400"}`
-          }
-        >
-          {item.label}
-        </Link>
-      ))}
+      {NAV.map((item) => {
+        const Icon = item.icon;
+        const active = isActive(item.href);
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            className={`relative flex items-center gap-1.5 rounded-lg transition-colors ${
+              variant === "desktop" ? "px-3 py-2" : "px-3 py-1.5"
+            } ${active ? "text-white" : "text-zinc-400 hover:text-white"}`}
+          >
+            {active ? (
+              <motion.span
+                layoutId={`nav-pill-${variant}`}
+                transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                className="absolute inset-0 -z-10 rounded-lg border border-white/10 bg-surface-2 shadow-sm"
+              />
+            ) : null}
+            <Icon className="h-4 w-4" />
+            <span>{item.label}</span>
+          </Link>
+        );
+      })}
     </>
   );
 }
@@ -39,19 +59,21 @@ function NavLinks({ variant }: { variant: "desktop" | "mobile" }) {
 function NavLinksStatic({ variant }: { variant: "desktop" | "mobile" }) {
   return (
     <>
-      {NAV.map((item) => (
-        <Link
-          key={item.href}
-          href={item.href}
-          className={
-            variant === "desktop"
-              ? "rounded-lg px-3 py-2 text-zinc-400 transition-colors hover:text-white"
-              : "rounded-lg px-3 py-1.5 text-zinc-400"
-          }
-        >
-          {item.label}
-        </Link>
-      ))}
+      {NAV.map((item) => {
+        const Icon = item.icon;
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            className={`flex items-center gap-1.5 rounded-lg text-zinc-400 transition-colors hover:text-white ${
+              variant === "desktop" ? "px-3 py-2" : "px-3 py-1.5"
+            }`}
+          >
+            <Icon className="h-4 w-4" />
+            <span>{item.label}</span>
+          </Link>
+        );
+      })}
     </>
   );
 }
@@ -67,8 +89,15 @@ export function Navbar() {
     const onClick = (e: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
     };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
     document.addEventListener("mousedown", onClick);
-    return () => document.removeEventListener("mousedown", onClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onClick);
+      document.removeEventListener("keydown", onKey);
+    };
   }, [menuOpen]);
 
   function onSearch(e: React.FormEvent<HTMLFormElement>) {
@@ -86,9 +115,9 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-30 border-b border-line/80 bg-background/80 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6">
-        <Link href="/" className="flex shrink-0 items-center gap-2 text-lg font-extrabold tracking-tight">
-          <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-violet-500 to-pink-500 text-sm font-black text-white shadow-lg shadow-violet-500/30">
-            R
+        <Link href="/" className="group flex shrink-0 items-center gap-2 text-lg font-extrabold tracking-tight">
+          <span className="h-10 w-10 shrink-0 transition-transform duration-200 group-hover:scale-105">
+            <ReneverseLogo animated />
           </span>
           <span className="hidden sm:inline">
             Rene<span className="text-gradient">verse</span>
@@ -101,21 +130,28 @@ export function Navbar() {
           </Suspense>
         </nav>
 
-        <form onSubmit={onSearch} className="ml-auto w-full max-w-xs" role="search">
+        <form onSubmit={onSearch} className="relative ml-auto w-full max-w-xs" role="search">
           <label className="sr-only" htmlFor="nav-search">
             Search titles
           </label>
-          <input id="nav-search" name="search" placeholder="Search titles…" className="input !py-2" />
+          <Magnifier className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+          <input id="nav-search" name="search" placeholder="Search titles…" className="input !py-2 !pl-9" />
         </form>
 
         {status === "loading" ? (
-          <div className="h-9 w-20 animate-pulse rounded-xl bg-surface-2" />
+          <div className="w-24 shrink-0">
+            <Skeleton height={36} borderRadius={12} />
+          </div>
         ) : status === "authenticated" && user ? (
           <div className="relative" ref={menuRef}>
             <button
               type="button"
               onClick={() => setMenuOpen((v) => !v)}
-              className="flex items-center gap-2 rounded-xl border border-line bg-surface-2 py-1.5 pl-1.5 pr-3 text-sm hover:bg-[#222232]"
+              className={`flex cursor-pointer items-center gap-2 rounded-xl border bg-surface-2 py-1.5 pl-1.5 pr-2.5 text-sm transition ${
+                menuOpen
+                  ? "border-violet-500/70 ring-2 ring-violet-500/20"
+                  : "border-line hover:border-violet-500/40 hover:bg-[#222232]"
+              }`}
               aria-haspopup="menu"
               aria-expanded={menuOpen}
             >
@@ -123,38 +159,51 @@ export function Navbar() {
                 {user.username.slice(0, 1)}
               </span>
               <span className="hidden max-w-28 truncate sm:inline">{user.username}</span>
+              <ChevronDown
+                className={`h-3.5 w-3.5 text-zinc-400 transition-transform duration-200 ${menuOpen ? "rotate-180 text-violet-300" : ""}`}
+              />
             </button>
-            {menuOpen ? (
-              <div
-                role="menu"
-                className="card absolute right-0 mt-2 w-52 overflow-hidden p-1 text-sm shadow-2xl shadow-black/50"
-              >
-                <div className="px-3 py-2 text-xs text-zinc-500">
-                  Signed in as <span className="text-zinc-300">{user.email}</span>
-                </div>
-                <MenuLink href="/library" onClick={() => setMenuOpen(false)}>
-                  📚 My Library
-                </MenuLink>
-                <MenuLink href="/profile" onClick={() => setMenuOpen(false)}>
-                  👤 Profile
-                </MenuLink>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={onLogout}
-                  className="w-full rounded-lg px-3 py-2 text-left text-rose-300 hover:bg-surface-2"
+
+            <AnimatePresence>
+              {menuOpen ? (
+                <motion.div
+                  role="menu"
+                  initial={{ opacity: 0, y: -8, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -8, scale: 0.96 }}
+                  transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                  className="absolute right-0 mt-2 w-56 overflow-hidden rounded-xl border border-line/90 bg-[#141420]/95 p-1.5 text-sm shadow-2xl shadow-black/60 backdrop-blur-xl"
                 >
-                  ↩ Sign out
-                </button>
-              </div>
-            ) : null}
+                  <div className="border-b border-line/70 px-3 py-2 text-xs text-zinc-500">
+                    Signed in as <span className="block truncate font-medium text-zinc-200">{user.email}</span>
+                  </div>
+                  <div className="mt-1 space-y-0.5">
+                    <MenuLink href="/library" icon={<Bookmark className="h-4 w-4" />} onClick={() => setMenuOpen(false)}>
+                      My Library
+                    </MenuLink>
+                    <MenuLink href="/profile" icon={<Person className="h-4 w-4" />} onClick={() => setMenuOpen(false)}>
+                      Profile
+                    </MenuLink>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={onLogout}
+                      className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left text-rose-300 transition hover:bg-rose-500/10"
+                    >
+                      <ArrowRightFromSquare className="h-4 w-4" />
+                      <span>Sign out</span>
+                    </button>
+                  </div>
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
           </div>
         ) : (
           <div className="flex shrink-0 items-center gap-2">
             <Link href="/login" className="btn btn-ghost !px-3 !py-2">
               Sign in
             </Link>
-            <Link href="/register" className="btn btn-primary hidden !px-3 !py-2 sm:inline-flex">
+            <Link href="/register" className="btn btn-primary hidden !px-3.5 !py-2 sm:inline-flex">
               Join
             </Link>
           </div>
@@ -171,10 +220,26 @@ export function Navbar() {
   );
 }
 
-function MenuLink({ href, onClick, children }: { href: string; onClick: () => void; children: React.ReactNode }) {
+function MenuLink({
+  href,
+  icon,
+  onClick,
+  children,
+}: {
+  href: string;
+  icon: React.ReactNode;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
   return (
-    <Link href={href} role="menuitem" onClick={onClick} className="block rounded-lg px-3 py-2 hover:bg-surface-2">
-      {children}
+    <Link
+      href={href}
+      role="menuitem"
+      onClick={onClick}
+      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-zinc-200 transition hover:bg-white/8 hover:text-white"
+    >
+      <span className="text-zinc-400">{icon}</span>
+      <span>{children}</span>
     </Link>
   );
 }
