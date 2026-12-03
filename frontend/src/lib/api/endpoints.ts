@@ -16,7 +16,7 @@ import type {
 import { apiRequest, normalizeList } from "./client";
 
 /* ==========================================================================
- * Implemented in reneverse-be
+ * Health & Auth
  * ======================================================================== */
 
 /** `GET /api/health` – pings MySQL via `SELECT 1`. */
@@ -47,57 +47,87 @@ export const authApi = {
 };
 
 /* ==========================================================================
- * Catalog / library endpoints.
- *
- * The entities for these modules (Manga, Chapter, Genre, Bookmark,
- * ReadingHistory, ReadingProgress) exist in reneverse-be, but their
- * controllers are not written yet. The paths below are the contract the UI
- * expects; when a route is missing the client raises `kind: "not-implemented"`
- * and the UI shows a friendly notice instead of crashing.
+ * Catalog: Genres, Manga & Chapters
  * ======================================================================== */
 
 export const genresApi = {
+  /** `GET /api/genres` */
   list(): Promise<Genre[]> {
     return apiRequest<unknown>("/genres").then((raw) => normalizeList<Genre>(raw).data);
   },
 };
 
+export interface ChapterPagesResult {
+  id: number;
+  mangaId: number;
+  chapterNumber: string;
+  title: string | null;
+  pageCount: number;
+  pages: string[];
+}
+
 export const mangaApi = {
-  /** `GET /api/manga?search=&type=&status=&genre=&sort=&page=&limit=` */
+  /**
+   * `GET /api/manga?search=&type=&status=&genre=&page=&limit=`
+   * Only sends whitelisted `MangaQueryDto` params (`forbidNonWhitelisted: true`).
+   */
   async list(query: MangaQuery = {}): Promise<Paginated<Manga>> {
-    const limit = query.limit ?? 24;
-    const raw = await apiRequest<unknown>("/manga", { query: { ...query, limit } });
+    const limit = query.limit ?? 20;
+    const raw = await apiRequest<unknown>("/manga", {
+      query: {
+        search: query.search,
+        genre: query.genre,
+        status: query.status,
+        type: query.type,
+        page: query.page,
+        limit,
+      },
+    });
     return normalizeList<Manga>(raw, limit);
   },
 
-  /** `GET /api/manga/:slug` (with `genres` relation) */
+  /** `GET /api/manga/:identifier` (slug or numeric id, includes genres + chapters) */
   getBySlug(slug: string): Promise<Manga> {
     return apiRequest<Manga>(`/manga/${encodeURIComponent(slug)}`);
   },
 
-  /** `GET /api/manga/:slug/chapters` – ordered list, `pages` may be omitted. */
+  /** `GET /api/manga/:identifier/chapters` → `{ mangaId, total, chapters }` */
   async chapters(slug: string): Promise<Chapter[]> {
     const raw = await apiRequest<unknown>(`/manga/${encodeURIComponent(slug)}/chapters`);
+    if (raw && typeof raw === "object" && Array.isArray((raw as { chapters?: unknown }).chapters)) {
+      return (raw as { chapters: Chapter[] }).chapters;
+    }
     return normalizeList<Chapter>(raw).data;
   },
 
-  /** `GET /api/manga/:slug/chapters/:chapterNumber` – includes `pages`. */
-  chapter(slug: string, chapterNumber: string): Promise<Chapter> {
-    return apiRequest<Chapter>(
-      `/manga/${encodeURIComponent(slug)}/chapters/${encodeURIComponent(chapterNumber)}`,
-    );
+  /** `GET /api/chapters/:id` – chapter metadata + prev/next */
+  chapterDetail(chapterId: number): Promise<Chapter> {
+    return apiRequest<Chapter>(`/chapters/${chapterId}`);
+  },
+
+  /** `GET /api/chapters/:id/pages` – protected by JwtAuthGuard */
+  chapterPages(chapterId: number, token: string): Promise<ChapterPagesResult> {
+    return apiRequest<ChapterPagesResult>(`/chapters/${chapterId}/pages`, { token });
   },
 };
 
+/* ==========================================================================
+ * User Library: Bookmarks, Progress & History
+ * ======================================================================== */
+
 export const bookmarksApi = {
-  /** `GET /api/bookmarks` (with `manga` relation) */
+  /** `GET /api/bookmarks` → `{ data, meta }` */
   async list(token: string): Promise<Bookmark[]> {
     const raw = await apiRequest<unknown>("/bookmarks", { token });
     return normalizeList<Bookmark>(raw).data;
   },
-  /** `POST /api/bookmarks { mangaId }` */
-  add(token: string, mangaId: number): Promise<Bookmark> {
-    return apiRequest<Bookmark>("/bookmarks", { method: "POST", token, body: { mangaId } });
+  /** `POST /api/bookmarks/:mangaId` */
+  async add(token: string, mangaId: number): Promise<Bookmark> {
+    const res = await apiRequest<{ bookmarked: true; bookmark: Bookmark }>(`/bookmarks/${mangaId}`, {
+      method: "POST",
+      token,
+    });
+    return res.bookmark;
   },
   /** `DELETE /api/bookmarks/:mangaId` */
   remove(token: string, mangaId: number): Promise<unknown> {
@@ -106,35 +136,41 @@ export const bookmarksApi = {
 };
 
 export const progressApi = {
-  /** `GET /api/reading-progress` – "Continue Reading" list (with manga + chapter). */
+  /** `GET /api/progress` – "Continue Reading" list */
   async list(token: string): Promise<ReadingProgress[]> {
-    const raw = await apiRequest<unknown>("/reading-progress", { token });
+    const raw = await apiRequest<unknown>("/progress", { token });
     return normalizeList<ReadingProgress>(raw).data;
   },
-  /** `GET /api/reading-progress/:mangaId` – resume point for one series (404/null if none). */
-  get(token: string, mangaId: number): Promise<ReadingProgress | null> {
-    return apiRequest<ReadingProgress | null>(`/reading-progress/${mangaId}`, { token });
+  /** `GET /api/progress/:mangaId` → `{ mangaId, progress: ReadingProgress | null }` */
+  async get(token: string, mangaId: number): Promise<ReadingProgress | null> {
+    const res = await apiRequest<{ mangaId: number; progress: ReadingProgress | null } | ReadingProgress | null>(
+      `/progress/${mangaId}`,
+      { token },
+    );
+    if (res && typeof res === "object" && "progress" in res) return res.progress;
+    return res;
   },
-  /** `PUT /api/reading-progress { mangaId, chapterId, currentPage }` – upsert. */
-  save(
+  /**
+   * `PUT /api/progress { chapterId, currentPage, isCompleted? }`
+   * Atomically updates both `reading_progress` and `reading_history`.
+   */
+  async save(
     token: string,
-    payload: { mangaId: number; chapterId: number; currentPage: number },
+    payload: { chapterId: number; currentPage: number; isCompleted?: boolean },
   ): Promise<ReadingProgress> {
-    return apiRequest<ReadingProgress>("/reading-progress", { method: "PUT", token, body: payload });
+    const res = await apiRequest<{ progress: ReadingProgress; history: ReadingHistory }>("/progress", {
+      method: "PUT",
+      token,
+      body: payload,
+    });
+    return res.progress;
   },
 };
 
 export const historyApi = {
-  /** `GET /api/reading-history?mangaId=` */
+  /** `GET /api/history?mangaId=` */
   async list(token: string, mangaId?: number): Promise<ReadingHistory[]> {
-    const raw = await apiRequest<unknown>("/reading-history", { token, query: { mangaId } });
+    const raw = await apiRequest<unknown>("/history", { token, query: { mangaId } });
     return normalizeList<ReadingHistory>(raw).data;
-  },
-  /** `POST /api/reading-history { mangaId, chapterId, isCompleted }` – upsert per chapter. */
-  record(
-    token: string,
-    payload: { mangaId: number; chapterId: number; isCompleted: boolean },
-  ): Promise<ReadingHistory> {
-    return apiRequest<ReadingHistory>("/reading-history", { method: "POST", token, body: payload });
   },
 };
