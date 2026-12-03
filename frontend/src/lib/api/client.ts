@@ -1,9 +1,15 @@
 import type { ApiErrorBody, Paginated, PaginationMeta } from "@/types/api";
 
 /** Backend base URL (NestJS uses the global `/api` prefix, default port 3001). */
-export const API_BASE_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api"
-).replace(/\/+$/, "");
+function normalizeApiBaseUrl(raw: string): string {
+  const trimmed = raw.trim().replace(/\/+$/, "");
+  const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : `http://${trimmed}`;
+  return withScheme.endsWith("/api") ? withScheme : `${withScheme}/api`;
+}
+
+export const API_BASE_URL = normalizeApiBaseUrl(
+  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api",
+);
 
 export type ApiErrorKind =
   | "network" // backend unreachable
