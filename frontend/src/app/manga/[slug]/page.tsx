@@ -1,9 +1,12 @@
+import { ArrowLeft } from "@gravity-ui/icons";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import Skeleton from "react-loading-skeleton";
 import { BookmarkButton } from "@/components/manga/BookmarkButton";
 import { ChapterList, ReadActions } from "@/components/manga/ChapterList";
 import { Cover } from "@/components/manga/Cover";
+import { FadeIn } from "@/components/Motion";
 import { ApiNotice } from "@/components/ui";
 import { load } from "@/lib/api/client";
 import { mangaApi } from "@/lib/api/endpoints";
@@ -23,11 +26,10 @@ async function MangaDetail({ params }: { params: Promise<{ slug: string }> }) {
   }
 
   const manga = mangaResult.data;
-  // Prefer the dedicated chapters endpoint; fall back to an embedded `chapters` relation.
   const chapters: Chapter[] = chaptersResult.ok ? chaptersResult.data : (manga.chapters ?? []);
 
   return (
-    <>
+    <FadeIn className="space-y-8">
       <section className="relative overflow-hidden rounded-3xl border border-line">
         {/* Blurred backdrop */}
         <div className="absolute inset-0 opacity-30 blur-2xl">
@@ -75,7 +77,7 @@ async function MangaDetail({ params }: { params: Promise<{ slug: string }> }) {
                   <Link
                     key={g.id}
                     href={`/browse?genre=${g.slug}`}
-                    className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium hover:border-violet-400/60"
+                    className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium transition hover:border-violet-400/60"
                   >
                     {g.name}
                   </Link>
@@ -102,15 +104,35 @@ async function MangaDetail({ params }: { params: Promise<{ slug: string }> }) {
       ) : (
         <ChapterList slug={manga.slug} mangaId={manga.id} chapters={chapters} />
       )}
-    </>
+    </FadeIn>
   );
 }
 
 function DetailSkeleton() {
   return (
     <div className="space-y-8">
-      <div className="h-80 animate-pulse rounded-3xl bg-surface-2" />
-      <div className="h-96 animate-pulse rounded-2xl bg-surface-2" />
+      <div className="card flex flex-col gap-6 p-6 sm:flex-row sm:p-10">
+        <div className="aspect-[3/4] w-44 shrink-0 self-center sm:w-56 sm:self-start">
+          <Skeleton height="100%" borderRadius={16} />
+        </div>
+        <div className="flex-1 space-y-4">
+          <div className="flex gap-2">
+            <Skeleton width={70} height={24} />
+            <Skeleton width={80} height={24} />
+          </div>
+          <Skeleton width="65%" height={36} />
+          <Skeleton count={3} height={14} />
+          <div className="flex gap-3 pt-2">
+            <Skeleton width={160} height={44} />
+            <Skeleton width={130} height={44} />
+          </div>
+        </div>
+      </div>
+      <div className="space-y-2">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <Skeleton key={i} height={48} />
+        ))}
+      </div>
     </div>
   );
 }
@@ -118,8 +140,8 @@ function DetailSkeleton() {
 export default function MangaDetailPage({ params }: PageProps<"/manga/[slug]">) {
   return (
     <div className="space-y-8">
-      <Link href="/browse" className="inline-flex text-sm font-medium text-zinc-400 hover:text-white">
-        ← Back to browse
+      <Link href="/browse" className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-400 transition hover:text-white">
+        <ArrowLeft className="h-4 w-4" /> Back to browse
       </Link>
       <Suspense fallback={<DetailSkeleton />}>
         <MangaDetail params={params} />

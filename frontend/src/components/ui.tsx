@@ -1,3 +1,12 @@
+import {
+  BookOpen,
+  Lock,
+  Magnifier,
+  PlugConnection,
+  Shield,
+  TriangleExclamation,
+  Wrench,
+} from "@gravity-ui/icons";
 import Link from "next/link";
 import type { ApiErrorKind } from "@/lib/api/client";
 import { API_BASE_URL } from "@/lib/api/client";
@@ -22,7 +31,7 @@ export function SectionHeading({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div>
         <h2 className="text-xl font-bold tracking-tight sm:text-2xl">{title}</h2>
         {subtitle ? <p className="mt-1 text-sm text-zinc-400">{subtitle}</p> : null}
@@ -36,18 +45,18 @@ export function EmptyState({
   title,
   description,
   action,
-  icon = "📚",
+  icon,
 }: {
   title: string;
   description?: React.ReactNode;
   action?: React.ReactNode;
-  icon?: string;
+  icon?: React.ReactNode;
 }) {
   return (
     <div className="card flex flex-col items-center gap-3 px-6 py-12 text-center">
-      <span className="text-4xl" aria-hidden>
-        {icon}
-      </span>
+      <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-line bg-surface-2 text-violet-300 shadow-inner">
+        {icon ?? <BookOpen className="h-6 w-6" />}
+      </div>
       <h3 className="text-base font-semibold">{title}</h3>
       {description ? <p className="max-w-md text-sm text-zinc-400">{description}</p> : null}
       {action}
@@ -67,9 +76,9 @@ export function ApiNotice({
   feature?: string;
   compact?: boolean;
 }) {
-  const content: Record<ApiErrorKind, { icon: string; title: string; body: React.ReactNode }> = {
+  const content: Record<ApiErrorKind, { icon: React.ReactNode; title: string; body: React.ReactNode }> = {
     network: {
-      icon: "🔌",
+      icon: <PlugConnection className="h-5 w-5" />,
       title: "Backend offline",
       body: (
         <>
@@ -79,27 +88,43 @@ export function ApiNotice({
       ),
     },
     "not-implemented": {
-      icon: "🛠️",
+      icon: <Wrench className="h-5 w-5" />,
       title: "Coming soon",
       body: `${feature} needs an endpoint the backend doesn't expose yet.`,
     },
-    unauthorized: { icon: "🔒", title: "Sign in required", body: "Your session expired. Please sign in again." },
-    forbidden: { icon: "⛔", title: "Not allowed", body: message ?? "You don't have access to this." },
-    "not-found": { icon: "🔍", title: "Not found", body: message ?? "We couldn't find that." },
-    conflict: { icon: "⚠️", title: "Conflict", body: message },
-    validation: { icon: "⚠️", title: "Invalid request", body: message },
-    server: { icon: "💥", title: "Something went wrong", body: message ?? "The server returned an error." },
+    unauthorized: {
+      icon: <Lock className="h-5 w-5" />,
+      title: "Sign in required",
+      body: "Your session expired. Please sign in again.",
+    },
+    forbidden: {
+      icon: <Shield className="h-5 w-5" />,
+      title: "Not allowed",
+      body: message ?? "You don't have access to this.",
+    },
+    "not-found": {
+      icon: <Magnifier className="h-5 w-5" />,
+      title: "Not found",
+      body: message ?? "We couldn't find that.",
+    },
+    conflict: { icon: <TriangleExclamation className="h-5 w-5" />, title: "Conflict", body: message },
+    validation: { icon: <TriangleExclamation className="h-5 w-5" />, title: "Invalid request", body: message },
+    server: {
+      icon: <TriangleExclamation className="h-5 w-5" />,
+      title: "Something went wrong",
+      body: message ?? "The server returned an error.",
+    },
   };
   const c = content[kind];
 
   if (compact) {
     return (
-      <p className="rounded-xl border border-line bg-surface-2 px-4 py-3 text-sm text-zinc-400">
-        <span className="mr-2" aria-hidden>
-          {c.icon}
-        </span>
-        <span className="font-medium text-zinc-200">{c.title}.</span> {c.body}
-      </p>
+      <div className="flex items-center gap-3 rounded-xl border border-line bg-surface-2 px-4 py-3 text-sm text-zinc-400">
+        <span className="shrink-0 text-violet-300">{c.icon}</span>
+        <p>
+          <span className="font-medium text-zinc-200">{c.title}.</span> {c.body}
+        </p>
+      </div>
     );
   }
 

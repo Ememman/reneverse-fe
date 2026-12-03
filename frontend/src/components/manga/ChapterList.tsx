@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowDown, ArrowUp, Check, Magnifier, Play } from "@gravity-ui/icons";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -36,11 +37,11 @@ export function ReadActions({ slug, mangaId, chapters }: { slug: string; mangaId
     <>
       {resumeChapter && progress ? (
         <Link href={chapterHref(slug, resumeChapter, progress.currentPage)} className="btn btn-primary !px-5 !py-3">
-          ▶ Continue {chapterLabel(resumeChapter.chapterNumber)}
+          <Play className="h-4 w-4" /> Continue {chapterLabel(resumeChapter.chapterNumber)}
         </Link>
       ) : (
         <Link href={chapterHref(slug, firstChapter)} className="btn btn-primary !px-5 !py-3">
-          ▶ Read first chapter
+          <Play className="h-4 w-4" /> Read first chapter
         </Link>
       )}
       {latestChapter && latestChapter.id !== firstChapter.id ? (
@@ -86,19 +87,23 @@ export function ChapterList({ slug, mangaId, chapters }: { slug: string; mangaId
           </p>
         </div>
         <div className="flex gap-2">
-          <input
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-            placeholder="Find chapter…"
-            className="input !w-40 !py-2"
-            aria-label="Filter chapters"
-          />
+          <div className="relative">
+            <Magnifier className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
+            <input
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+              placeholder="Find chapter…"
+              className="input !w-44 !py-2 !pl-8"
+              aria-label="Filter chapters"
+            />
+          </div>
           <button
             type="button"
             onClick={() => setOrder((o) => (o === "desc" ? "asc" : "desc"))}
-            className="btn btn-ghost !py-2"
+            className="btn btn-ghost cursor-pointer !py-2"
           >
-            {order === "desc" ? "↓ Newest" : "↑ Oldest"}
+            {order === "desc" ? <ArrowDown className="h-3.5 w-3.5" /> : <ArrowUp className="h-3.5 w-3.5" />}
+            {order === "desc" ? "Newest" : "Oldest"}
           </button>
         </div>
       </div>
@@ -129,7 +134,11 @@ export function ChapterList({ slug, mangaId, chapters }: { slug: string; mangaId
                     {chapter.title ? <span className="truncate text-zinc-400">{chapter.title}</span> : null}
                   </div>
                   <div className="flex shrink-0 items-center gap-3 text-xs text-zinc-500">
-                    {completed ? <span className="text-emerald-400">✓ Read</span> : null}
+                    {completed ? (
+                      <span className="inline-flex items-center gap-1 text-emerald-400">
+                        <Check className="h-3.5 w-3.5" /> Read
+                      </span>
+                    ) : null}
                     <span className="hidden sm:inline">{chapter.pageCount} pages</span>
                     <time>{formatDate(chapter.publishedAt ?? chapter.createdAt)}</time>
                   </div>

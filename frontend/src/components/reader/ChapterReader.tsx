@@ -1,9 +1,11 @@
 "use client";
 
+import { ArrowLeft, ArrowRight, BookOpen } from "@gravity-ui/icons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { SelectDropdown, type DropdownOption } from "@/components/SelectDropdown";
 import { isApiError } from "@/lib/api/client";
 import { historyApi, progressApi } from "@/lib/api/endpoints";
 import { chapterLabel } from "@/lib/format";
@@ -48,11 +50,20 @@ export function ChapterReader({ manga, chapter, pages, chapters, prev, next }: P
   const lastSaved = useRef<number>(0);
   const total = pages.length || chapter.pageCount;
 
+  const chapterOptions = useMemo<DropdownOption[]>(
+    () =>
+      [...chapters].reverse().map((c) => ({
+        value: c.chapterNumber,
+        label: chapterLabel(c.chapterNumber),
+        sublabel: c.title ?? undefined,
+      })),
+    [chapters],
+  );
+
   /* ---------- restore ?page=N once on mount ---------- */
   useEffect(() => {
     const target = Number(new URLSearchParams(window.location.search).get("page"));
     if (Number.isInteger(target) && target > 1) {
-      // Wait a frame so layout exists before scrolling.
       requestAnimationFrame(() => pageRefs.current[target - 1]?.scrollIntoView({ block: "start" }));
     } else {
       window.scrollTo({ top: 0 });
@@ -149,30 +160,33 @@ export function ChapterReader({ manga, chapter, pages, chapters, prev, next }: P
     <div className="flex items-center justify-between gap-2">
       {prev ? (
         <Link href={chapterHref(manga.slug, prev)} className="btn btn-ghost !px-3 !py-2" aria-label="Previous chapter">
-          ← <span className="hidden sm:inline">Prev</span>
+          <ArrowLeft className="h-4 w-4" />
+          <span className="hidden sm:inline">Prev</span>
         </Link>
       ) : (
-        <span className="btn btn-ghost pointer-events-none !px-3 !py-2 opacity-40">←</span>
+        <span className="btn btn-ghost pointer-events-none !px-3 !py-2 opacity-40">
+          <ArrowLeft className="h-4 w-4" />
+        </span>
       )}
-      <select
-        aria-label={`Select chapter (${position})`}
+
+      <SelectDropdown
+        ariaLabel={`Select chapter (${position})`}
         value={chapter.chapterNumber}
-        onChange={(e) => router.push(`/manga/${manga.slug}/chapter/${encodeURIComponent(e.target.value)}`)}
-        className="input !w-auto max-w-[60vw] !py-2"
-      >
-        {[...chapters].reverse().map((c) => (
-          <option key={c.id} value={c.chapterNumber}>
-            {chapterLabel(c.chapterNumber)}
-            {c.title ? ` — ${c.title}` : ""}
-          </option>
-        ))}
-      </select>
+        options={chapterOptions}
+        icon={<BookOpen className="h-4 w-4" />}
+        onChange={(num) => router.push(`/manga/${manga.slug}/chapter/${encodeURIComponent(num)}`)}
+        className="w-full max-w-xs"
+      />
+
       {next ? (
         <Link href={chapterHref(manga.slug, next)} className="btn btn-primary !px-3 !py-2" aria-label="Next chapter">
-          <span className="hidden sm:inline">Next</span> →
+          <span className="hidden sm:inline">Next</span>
+          <ArrowRight className="h-4 w-4" />
         </Link>
       ) : (
-        <span className="btn btn-ghost pointer-events-none !px-3 !py-2 opacity-40">→</span>
+        <span className="btn btn-ghost pointer-events-none !px-3 !py-2 opacity-40">
+          <ArrowRight className="h-4 w-4" />
+        </span>
       )}
     </div>
   );
@@ -181,14 +195,15 @@ export function ChapterReader({ manga, chapter, pages, chapters, prev, next }: P
     <div className="-mx-4 sm:-mx-6">
       {/* Sticky reader header */}
       <div
-        className={`sticky top-16 z-20 border-b border-line bg-background/90 backdrop-blur transition-transform duration-300 ${
+        className={`sticky top-16 z-20 border-b border-line bg-background/90 backdrop-blur-xl transition-transform duration-300 ${
           showBars ? "translate-y-0" : "-translate-y-[200%]"
         }`}
       >
         <div className="mx-auto flex max-w-3xl flex-col gap-2 px-4 py-3">
           <div className="flex items-center justify-between gap-3 text-sm">
-            <Link href={`/manga/${manga.slug}`} className="truncate font-semibold hover:text-violet-300">
-              ← {manga.title}
+            <Link href={`/manga/${manga.slug}`} className="inline-flex min-w-0 items-center gap-1.5 font-semibold hover:text-violet-300">
+              <ArrowLeft className="h-4 w-4 shrink-0" />
+              <span className="truncate">{manga.title}</span>
             </Link>
             <span className="shrink-0 text-xs text-zinc-400">
               {chapterLabel(chapter.chapterNumber)} · {currentPage}/{total}
@@ -253,7 +268,7 @@ export function ChapterReader({ manga, chapter, pages, chapters, prev, next }: P
           <p className="text-lg font-bold">{chapterLabel(chapter.chapterNumber)}</p>
           {next ? (
             <Link href={chapterHref(manga.slug, next)} className="btn btn-primary mt-4 !px-6 !py-3">
-              Read {chapterLabel(next.chapterNumber)} →
+              Read {chapterLabel(next.chapterNumber)} <ArrowRight className="h-4 w-4" />
             </Link>
           ) : (
             <Link href={`/manga/${manga.slug}`} className="btn btn-ghost mt-4">
@@ -262,7 +277,9 @@ export function ChapterReader({ manga, chapter, pages, chapters, prev, next }: P
           )}
         </div>
         {navBar("bottom")}
-        <p className="text-center text-xs text-zinc-600">Tip: use ← / → keys to switch chapters. Tap pages to hide the toolbar.</p>
+        <p className="text-center text-xs text-zinc-600">
+          Tip: use ← / → keys to switch chapters. Tap pages to hide the toolbar.
+        </p>
       </div>
     </div>
   );

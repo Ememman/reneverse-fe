@@ -1,13 +1,17 @@
 "use client";
 
+import { Bookmark, Check, Clock, Heart, Play, TrashBin } from "@gravity-ui/icons";
+import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import Skeleton from "react-loading-skeleton";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { RequireAuth } from "@/components/auth/RequireAuth";
 import { ContinueReading } from "@/components/library/ContinueReading";
 import { Cover } from "@/components/manga/Cover";
-import { MangaCard } from "@/components/manga/MangaCard";
-import { ApiNotice, EmptyState, Spinner } from "@/components/ui";
+import { MangaCard, MangaGridSkeleton } from "@/components/manga/MangaCard";
+import { FadeIn } from "@/components/Motion";
+import { ApiNotice, EmptyState } from "@/components/ui";
 import { bookmarksApi, historyApi } from "@/lib/api/endpoints";
 import { chapterLabel, timeAgo } from "@/lib/format";
 import { useAuthedQuery } from "@/lib/hooks/useAuthedQuery";
@@ -15,10 +19,10 @@ import type { ReadingHistory } from "@/types/api";
 
 type Tab = "bookmarks" | "continue" | "history";
 
-const TABS: { id: Tab; label: string }[] = [
-  { id: "bookmarks", label: "Bookmarks" },
-  { id: "continue", label: "Continue Reading" },
-  { id: "history", label: "History" },
+const TABS: { id: Tab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  { id: "bookmarks", label: "Bookmarks", icon: Bookmark },
+  { id: "continue", label: "Continue Reading", icon: Play },
+  { id: "history", label: "History", icon: Clock },
 ];
 
 export function LibraryView() {
@@ -26,31 +30,59 @@ export function LibraryView() {
 
   return (
     <RequireAuth feature="your library">
-      <div className="space-y-6">
+      <FadeIn className="space-y-6">
         <div>
           <h1 className="text-3xl font-black tracking-tight">My Library</h1>
           <p className="mt-1 text-sm text-zinc-400">Your bookmarks, in-progress series, and reading history.</p>
         </div>
 
         <div role="tablist" className="flex gap-1 overflow-x-auto rounded-xl border border-line bg-surface p-1">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              role="tab"
-              type="button"
-              aria-selected={tab === t.id}
-              onClick={() => setTab(t.id)}
-              className={`flex-1 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold transition ${
-                tab === t.id ? "bg-surface-2 text-white shadow" : "text-zinc-400 hover:text-white"
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
+          {TABS.map((t) => {
+            const Icon = t.icon;
+            const active = tab === t.id;
+            return (
+              <button
+                key={t.id}
+                role="tab"
+                type="button"
+                aria-selected={active}
+                onClick={() => setTab(t.id)}
+                className={`relative flex flex-1 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors ${
+                  active ? "text-white" : "text-zinc-400 hover:text-white"
+                }`}
+              >
+                {active ? (
+                  <motion.span
+                    layoutId="library-active-tab"
+                    transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 -z-10 rounded-lg border border-white/10 bg-surface-2 shadow"
+                  />
+                ) : null}
+                <Icon className="h-4 w-4" />
+                <span>{t.label}</span>
+              </button>
+            );
+          })}
         </div>
 
-        {tab === "bookmarks" ? <BookmarksTab /> : tab === "continue" ? <ContinueReading variant="list" /> : <HistoryTab />}
-      </div>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={tab}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.2 }}
+          >
+            {tab === "bookmarks" ? (
+              <BookmarksTab />
+            ) : tab === "continue" ? (
+              <ContinueReading variant="list" />
+            ) : (
+              <HistoryTab />
+            )}
+          </motion.div>
+        </AnimatePresence>
+      </FadeIn>
     </RequireAuth>
   );
 }
@@ -71,12 +103,12 @@ function BookmarksTab() {
     }
   }
 
-  if (loading && !data) return <CenteredSpinner />;
+  if (loading && !data) return <MangaGridSkeleton count={6} />;
   if (error) return <ApiNotice kind={error.kind} message={error.message} feature="Bookmarks" />;
   if (!data?.length)
     return (
       <EmptyState
-        icon="♡"
+        icon={<Heart className="h-6 w-6" />}
         title="No bookmarks yet"
         description="Tap “Bookmark” on any series to keep it here."
         action={
@@ -99,10 +131,11 @@ function BookmarksTab() {
               type="button"
               onClick={() => remove(b.mangaId)}
               disabled={removing === b.mangaId}
-              className="absolute right-2 top-2 rounded-md bg-black/70 px-2 py-1 text-xs text-pink-300 backdrop-blur hover:bg-black"
+              className="absolute right-2 top-2 inline-flex cursor-pointer items-center gap-1 rounded-md bg-black/75 px-2 py-1 text-xs text-rose-300 backdrop-blur transition hover:bg-rose-600 hover:text-white"
               aria-label={`Remove ${b.manga.title} from bookmarks`}
             >
-              {removing === b.mangaId ? "…" : "♥ Remove"}
+              <TrashBin className="h-3.5 w-3.5" />
+              {removing === b.mangaId ? "…" : "Remove"}
             </button>
           </div>
         ) : null,
@@ -126,9 +159,25 @@ function HistoryTab() {
     return [...byDay.entries()];
   }, [data]);
 
-  if (loading && !data) return <CenteredSpinner />;
+  if (loading && !data) {
+    return (
+      <div className="space-y-3">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="card flex items-center gap-3 p-3.5">
+            <Skeleton width={40} height={56} borderRadius={8} />
+            <div className="flex-1 space-y-1.5">
+              <Skeleton width="45%" height={15} />
+              <Skeleton width="30%" height={12} />
+            </div>
+            <Skeleton width={80} height={14} />
+          </div>
+        ))}
+      </div>
+    );
+  }
   if (error) return <ApiNotice kind={error.kind} message={error.message} feature="Reading history" />;
-  if (!groups.length) return <EmptyState icon="🕘" title="No history yet" description="Chapters you open will show up here." />;
+  if (!groups.length)
+    return <EmptyState icon={<Clock className="h-6 w-6" />} title="No history yet" description="Chapters you open will show up here." />;
 
   return (
     <div className="space-y-6">
@@ -145,7 +194,7 @@ function HistoryTab() {
                     : "#";
               return (
                 <li key={h.id}>
-                  <Link href={href} className="flex items-center gap-3 px-4 py-3 hover:bg-surface-2">
+                  <Link href={href} className="flex items-center gap-3 px-4 py-3 transition hover:bg-surface-2">
                     <Cover src={h.manga?.coverImage} title={h.manga?.title ?? "?"} className="h-14 w-10 shrink-0 rounded-md" sizes="40px" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-medium">{h.manga?.title ?? `Manga #${h.mangaId}`}</p>
@@ -156,7 +205,9 @@ function HistoryTab() {
                     </div>
                     <div className="shrink-0 text-right text-xs">
                       {h.isCompleted ? (
-                        <span className="text-emerald-400">✓ Completed</span>
+                        <span className="inline-flex items-center gap-1 text-emerald-400">
+                          <Check className="h-3.5 w-3.5" /> Completed
+                        </span>
                       ) : (
                         <span className="text-amber-300">In progress</span>
                       )}
@@ -169,14 +220,6 @@ function HistoryTab() {
           </ul>
         </section>
       ))}
-    </div>
-  );
-}
-
-function CenteredSpinner() {
-  return (
-    <div className="flex justify-center py-16">
-      <Spinner className="h-8 w-8" />
     </div>
   );
 }
