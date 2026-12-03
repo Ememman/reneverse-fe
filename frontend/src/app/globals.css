@@ -1,0 +1,120 @@
+@import "tailwindcss";
+
+:root {
+  --background: #09090d;
+  --foreground: #ececf1;
+  --surface: #12121a;
+  --surface-2: #1a1a25;
+  --border: #26263a;
+  --accent: #8b5cf6;
+  --accent-2: #ec4899;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-2: var(--accent-2);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html {
+  color-scheme: dark;
+  scroll-behavior: smooth;
+}
+
+body {
+  background:
+    radial-gradient(1200px 600px at 10% -10%, rgb(139 92 246 / 0.12), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, rgb(236 72 153 / 0.08), transparent 60%),
+    var(--background);
+  background-attachment: fixed;
+  color: var(--foreground);
+}
+
+::selection {
+  background: rgb(139 92 246 / 0.45);
+}
+
+/* Slim scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #33334a transparent;
+}
+
+@utility text-gradient {
+  background-image: linear-gradient(90deg, var(--accent), var(--accent-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@utility card {
+  border: 1px solid var(--border);
+  background: color-mix(in oklab, var(--surface) 85%, transparent);
+  border-radius: 1rem;
+}
+
+@utility input {
+  width: 100%;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  padding: 0.65rem 0.9rem;
+  font-size: 0.875rem;
+  color: var(--foreground);
+  outline: none;
+  transition:
+    border-color 150ms,
+    box-shadow 150ms;
+  &::placeholder {
+    color: #6b6b80;
+  }
+  &:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgb(139 92 246 / 0.25);
+  }
+}
+
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.75rem;
+  padding: 0.6rem 1.1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition:
+    background-color 150ms,
+    opacity 150ms,
+    transform 150ms;
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  &:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+}
+
+@utility btn-primary {
+  background-image: linear-gradient(90deg, var(--accent), var(--accent-2));
+  color: white;
+  &:hover:not(:disabled) {
+    opacity: 0.9;
+  }
+}
+
+@utility btn-ghost {
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--foreground);
+  &:hover:not(:disabled) {
+    background: #222232;
+  }
+}
