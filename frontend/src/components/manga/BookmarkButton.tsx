@@ -1,5 +1,7 @@
 "use client";
 
+import { Heart, HeartFill } from "@gravity-ui/icons";
+import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -29,7 +31,7 @@ export function BookmarkButton({ mangaId, slug }: { mangaId: number; slug: strin
     setPending(true);
     setMessage(null);
     const next = !bookmarked;
-    setOverride(next); // optimistic
+    setOverride(next);
     try {
       if (next) await bookmarksApi.add(token, mangaId);
       else await bookmarksApi.remove(token, mangaId);
@@ -37,7 +39,6 @@ export function BookmarkButton({ mangaId, slug }: { mangaId: number; slug: strin
       setOverride(!next);
       if (isApiError(e)) {
         if (e.kind === "unauthorized") clearSession();
-        // 409 = already bookmarked → treat as success
         if (e.kind === "conflict") setOverride(true);
         else setMessage(e.kind === "not-implemented" ? "Bookmarks are coming soon." : e.message);
       }
@@ -48,18 +49,32 @@ export function BookmarkButton({ mangaId, slug }: { mangaId: number; slug: strin
 
   return (
     <div className="flex flex-col gap-1">
-      <button
+      <motion.button
         type="button"
+        whileTap={{ scale: 0.96 }}
         onClick={toggle}
         disabled={pending || (status === "authenticated" && (loading || unavailable))}
         title={unavailable ? "Bookmarks endpoint not available yet" : undefined}
-        className={`btn !px-5 !py-3 ${
+        className={`btn cursor-pointer !px-5 !py-3 ${
           bookmarked ? "border border-pink-500/50 bg-pink-500/15 text-pink-200 hover:bg-pink-500/25" : "btn-ghost"
         }`}
       >
-        {pending || (status === "authenticated" && loading) ? <Spinner className="h-4 w-4" /> : <span>{bookmarked ? "♥" : "♡"}</span>}
+        {pending || (status === "authenticated" && loading) ? (
+          <Spinner className="h-4 w-4" />
+        ) : bookmarked ? (
+          <motion.span
+            key="filled"
+            initial={{ scale: 0.6 }}
+            animate={{ scale: 1 }}
+            transition={{ type: "spring", stiffness: 500, damping: 18 }}
+          >
+            <HeartFill className="h-4 w-4 text-pink-400" />
+          </motion.span>
+        ) : (
+          <Heart className="h-4 w-4" />
+        )}
         {bookmarked ? "Bookmarked" : "Bookmark"}
-      </button>
+      </motion.button>
       {message ? <span className="text-xs text-rose-300">{message}</span> : null}
     </div>
   );

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import Skeleton from "react-loading-skeleton";
 import { ChapterReader } from "@/components/reader/ChapterReader";
 import { ApiNotice } from "@/components/ui";
 import { load } from "@/lib/api/client";
@@ -38,7 +39,8 @@ async function Reader({ params }: { params: Promise<{ slug: string; chapterNumbe
     chapterNumber: c.chapterNumber,
     title: c.title,
   }));
-  if (!all.some((c) => c.id === chapter.id)) all.push({ id: chapter.id, chapterNumber: chapter.chapterNumber, title: chapter.title });
+  if (!all.some((c) => c.id === chapter.id))
+    all.push({ id: chapter.id, chapterNumber: chapter.chapterNumber, title: chapter.title });
 
   const index = all.findIndex((c) => c.id === chapter.id);
   const prev = index > 0 ? all[index - 1] : null;
@@ -59,10 +61,10 @@ async function Reader({ params }: { params: Promise<{ slug: string; chapterNumbe
 
 function ReaderSkeleton() {
   return (
-    <div className="mx-auto max-w-3xl space-y-3">
-      <div className="h-24 animate-pulse rounded-2xl bg-surface-2" />
+    <div className="mx-auto max-w-3xl space-y-4">
+      <Skeleton height={86} borderRadius={16} />
       {[0, 1, 2].map((i) => (
-        <div key={i} className="h-[60vh] animate-pulse rounded-lg bg-surface-2" />
+        <Skeleton key={i} height={420} borderRadius={12} />
       ))}
     </div>
   );

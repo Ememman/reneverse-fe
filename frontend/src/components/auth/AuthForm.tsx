@@ -1,9 +1,12 @@
 "use client";
 
+import { Eye, EyeSlash, TriangleExclamation } from "@gravity-ui/icons";
+import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { ReneverseLogo } from "@/components/ReneverseLogo";
 import { Spinner } from "@/components/ui";
 import { isApiError } from "@/lib/api/client";
 import {
@@ -67,7 +70,6 @@ export function AuthForm({ mode }: { mode: Mode }) {
     } catch (error) {
       if (isApiError(error)) {
         if (error.kind === "conflict") {
-          // "Email is already registered" | "Username is already taken"
           const field: keyof RegisterPayload = /email/i.test(error.message) ? "email" : "username";
           setErrors({ [field]: error.message });
         } else if (error.kind === "validation") {
@@ -75,7 +77,6 @@ export function AuthForm({ mode }: { mode: Mode }) {
           setErrors(mapped.fieldErrors);
           setGeneral(mapped.general);
         } else {
-          // 401 "Invalid email or password", network, etc.
           setGeneral([error.message]);
         }
       } else {
@@ -86,13 +87,20 @@ export function AuthForm({ mode }: { mode: Mode }) {
   }
 
   return (
-    <div className="mx-auto w-full max-w-md">
-      <div className="card p-6 shadow-2xl shadow-violet-950/30 sm:p-8">
+    <motion.div
+      initial={{ opacity: 0, y: 18, scale: 0.98 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+      className="mx-auto w-full max-w-md"
+    >
+      <div className="card relative overflow-hidden p-6 shadow-2xl shadow-violet-950/35 sm:p-8">
+        <div className="pointer-events-none absolute -right-14 -top-14 h-40 w-40 rounded-full bg-violet-500/15 blur-3xl" />
+
         <div className="mb-6 text-center">
-          <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500 to-pink-500 text-xl font-black text-white">
-            R
-          </span>
-          <h1 className="mt-4 text-2xl font-extrabold tracking-tight">
+          <div className="mx-auto h-16 w-16">
+            <ReneverseLogo animated />
+          </div>
+          <h1 className="mt-3 text-2xl font-extrabold tracking-tight">
             {isRegister ? "Create your account" : "Welcome back"}
           </h1>
           <p className="mt-1 text-sm text-zinc-400">
@@ -102,13 +110,26 @@ export function AuthForm({ mode }: { mode: Mode }) {
           </p>
         </div>
 
-        {general.length ? (
-          <div role="alert" className="mb-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
-            {general.map((m) => (
-              <p key={m}>{m}</p>
-            ))}
-          </div>
-        ) : null}
+        <AnimatePresence>
+          {general.length ? (
+            <motion.div
+              role="alert"
+              initial={{ opacity: 0, y: -6, height: 0 }}
+              animate={{ opacity: 1, y: 0, height: "auto" }}
+              exit={{ opacity: 0, y: -6, height: 0 }}
+              className="mb-4 overflow-hidden rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200"
+            >
+              <div className="flex items-start gap-2.5">
+                <TriangleExclamation className="mt-0.5 h-4 w-4 shrink-0 text-rose-300" />
+                <div>
+                  {general.map((m) => (
+                    <p key={m}>{m}</p>
+                  ))}
+                </div>
+              </div>
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
 
         <form onSubmit={onSubmit} noValidate className="space-y-4">
           {isRegister ? (
@@ -141,7 +162,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
           <Field label="Password" error={errors.password} hint={isRegister ? "8–72 characters" : undefined}>
             <div className="relative">
               <input
-                className="input pr-16"
+                className="input pr-11"
                 type={showPassword ? "text" : "password"}
                 name="password"
                 autoComplete={isRegister ? "new-password" : "current-password"}
@@ -153,14 +174,15 @@ export function AuthForm({ mode }: { mode: Mode }) {
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
-                className="absolute inset-y-0 right-2 my-auto h-7 rounded-md px-2 text-xs text-zinc-400 hover:text-white"
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                className="absolute inset-y-0 right-2 my-auto flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-zinc-400 transition hover:bg-white/5 hover:text-white"
               >
-                {showPassword ? "Hide" : "Show"}
+                {showPassword ? <EyeSlash className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
           </Field>
 
-          <button type="submit" disabled={submitting} className="btn btn-primary w-full !py-3">
+          <button type="submit" disabled={submitting} className="btn btn-primary w-full cursor-pointer !py-3">
             {submitting ? <Spinner className="h-4 w-4" /> : null}
             {isRegister ? "Create account" : "Sign in"}
           </button>
@@ -173,7 +195,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
           </Link>
         </p>
       </div>
-    </div>
+    </motion.div>
   );
 }
 

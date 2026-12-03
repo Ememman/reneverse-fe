@@ -1,0 +1,99 @@
+"use client";
+
+import { ArrowRight, Compass, Sparkles } from "@gravity-ui/icons";
+import { motion } from "framer-motion";
+import Link from "next/link";
+import { ReneverseLogo } from "@/components/ReneverseLogo";
+import { TYPE_LABELS } from "@/lib/format";
+import { MANGA_TYPES } from "@/types/api";
+
+const EASE = [0.22, 1, 0.36, 1] as const;
+
+export function HomeHero() {
+  return (
+    <motion.section
+      initial={{ opacity: 0, y: 18 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.55, ease: EASE }}
+      className="relative overflow-hidden rounded-3xl border border-line bg-gradient-to-br from-violet-700/35 via-fuchsia-700/18 to-surface/60 p-8 shadow-2xl shadow-violet-950/20 sm:p-12"
+    >
+      <div className="pointer-events-none absolute -right-16 -top-16 h-72 w-72 rounded-full bg-pink-500/20 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-24 left-1/3 h-72 w-72 rounded-full bg-violet-500/20 blur-3xl" />
+
+      <div className="relative flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-center">
+        <div className="max-w-2xl">
+          <motion.p
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.08, ease: EASE }}
+            className="inline-flex items-center gap-1.5 rounded-full border border-violet-400/25 bg-violet-500/15 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-violet-200"
+          >
+            <Sparkles className="h-3.5 w-3.5 text-pink-300" />
+            Your next obsession awaits
+          </motion.p>
+
+          <motion.h1
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.48, delay: 0.14, ease: EASE }}
+            className="mt-4 text-4xl font-black tracking-tight sm:text-5xl"
+          >
+            Read <span className="text-gradient">manhwa</span>, manga &amp; manhua — all in one place.
+          </motion.h1>
+
+          <motion.p
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, delay: 0.2, ease: EASE }}
+            className="mt-4 max-w-xl text-zinc-300"
+          >
+            Bookmark your favorites, track every chapter you&apos;ve read, and jump back in exactly where you stopped.
+          </motion.p>
+
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, delay: 0.26, ease: EASE }}
+            className="mt-6 flex flex-wrap gap-3"
+          >
+            <Link href="/browse" className="btn btn-primary !px-5 !py-3">
+              <Compass className="h-4 w-4" />
+              Start browsing
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link href="/browse?type=manhwa" className="btn btn-ghost !px-5 !py-3">
+              Popular manhwa
+            </Link>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.45, delay: 0.34 }}
+            className="mt-8 flex flex-wrap gap-2"
+          >
+            {MANGA_TYPES.map((t) => (
+              <Link
+                key={t}
+                href={`/browse?type=${t}`}
+                className="rounded-lg bg-black/30 px-3 py-1.5 text-xs font-semibold text-white/90 ring-1 ring-white/10 transition hover:-translate-y-0.5 hover:bg-black/50 hover:ring-violet-400/40"
+              >
+                {TYPE_LABELS[t]}
+              </Link>
+            ))}
+          </motion.div>
+        </div>
+
+        <motion.div
+          initial={{ opacity: 0, scale: 0.85 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.6, delay: 0.18, ease: EASE }}
+          className="hidden h-44 w-44 shrink-0 lg:block"
+          aria-hidden
+        >
+          <ReneverseLogo animated />
+        </motion.div>
+      </div>
+    </motion.section>
+  );
+}

@@ -1,6 +1,8 @@
 "use client";
 
+import { motion } from "framer-motion";
 import Link from "next/link";
+import Skeleton from "react-loading-skeleton";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Cover } from "@/components/manga/Cover";
 import { ApiNotice, SectionHeading } from "@/components/ui";
@@ -26,9 +28,24 @@ export function ContinueReading({ variant = "rail" }: { variant?: "rail" | "list
       ) : null}
 
       {loading && !data ? (
-        <div className="flex gap-4 overflow-hidden">
+        <div className={variant === "rail" ? "flex gap-4 overflow-hidden" : "grid gap-3 sm:grid-cols-2"}>
           {[0, 1, 2].map((i) => (
-            <div key={i} className="h-28 w-72 shrink-0 animate-pulse rounded-2xl bg-surface-2" />
+            <div
+              key={i}
+              className={`card flex gap-3 p-3 ${variant === "rail" ? "w-80 shrink-0" : ""}`}
+            >
+              <Skeleton width={72} height={96} borderRadius={8} />
+              <div className="flex flex-1 flex-col justify-between py-1">
+                <div className="space-y-1.5">
+                  <Skeleton width="80%" height={16} />
+                  <Skeleton width="55%" height={12} />
+                </div>
+                <div className="space-y-1.5">
+                  <Skeleton height={6} borderRadius={999} />
+                  <Skeleton width={60} height={10} />
+                </div>
+              </div>
+            </div>
           ))}
         </div>
       ) : error ? (
@@ -52,28 +69,39 @@ export function ContinueReading({ variant = "rail" }: { variant?: "rail" | "list
             const pct = chapter?.pageCount ? Math.min(100, Math.round((p.currentPage / chapter.pageCount) * 100)) : 0;
 
             return (
-              <Link
+              <motion.div
                 key={p.id}
-                href={href}
-                className={`card group flex snap-start gap-3 p-3 transition hover:border-violet-500/50 ${
-                  variant === "rail" ? "w-80 shrink-0" : ""
-                }`}
+                whileHover={{ y: -3 }}
+                transition={{ type: "spring", stiffness: 360, damping: 24 }}
+                className={variant === "rail" ? "w-80 shrink-0 snap-start" : ""}
               >
-                <Cover src={manga?.coverImage} title={manga?.title ?? "Untitled"} className="h-24 w-[4.5rem] shrink-0 rounded-lg" sizes="72px" />
-                <div className="flex min-w-0 flex-1 flex-col">
-                  <h3 className="truncate font-semibold group-hover:text-violet-300">{manga?.title ?? `Manga #${p.mangaId}`}</h3>
-                  <p className="text-xs text-zinc-400">
-                    {chapter ? chapterLabel(chapter.chapterNumber) : `Chapter #${p.chapterId}`} · Page {p.currentPage}
-                    {chapter?.pageCount ? ` / ${chapter.pageCount}` : ""}
-                  </p>
-                  <div className="mt-auto">
-                    <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
-                      <div className="h-full rounded-full bg-gradient-to-r from-violet-500 to-pink-500" style={{ width: `${pct}%` }} />
+                <Link
+                  href={href}
+                  className="card group flex gap-3 p-3 transition hover:border-violet-500/50"
+                >
+                  <Cover
+                    src={manga?.coverImage}
+                    title={manga?.title ?? "Untitled"}
+                    className="h-24 w-[4.5rem] shrink-0 rounded-lg"
+                    sizes="72px"
+                  />
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <h3 className="truncate font-semibold transition-colors group-hover:text-violet-300">
+                      {manga?.title ?? `Manga #${p.mangaId}`}
+                    </h3>
+                    <p className="text-xs text-zinc-400">
+                      {chapter ? chapterLabel(chapter.chapterNumber) : `Chapter #${p.chapterId}`} · Page {p.currentPage}
+                      {chapter?.pageCount ? ` / ${chapter.pageCount}` : ""}
+                    </p>
+                    <div className="mt-auto">
+                      <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
+                        <div className="h-full rounded-full bg-gradient-to-r from-violet-500 to-pink-500" style={{ width: `${pct}%` }} />
+                      </div>
+                      <p className="mt-1 text-[11px] text-zinc-500">{timeAgo(p.updatedAt)}</p>
                     </div>
-                    <p className="mt-1 text-[11px] text-zinc-500">{timeAgo(p.updatedAt)}</p>
                   </div>
-                </div>
-              </Link>
+                </Link>
+              </motion.div>
             );
           })}
         </div>
