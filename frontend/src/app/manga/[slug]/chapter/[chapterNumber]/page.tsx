@@ -17,9 +17,8 @@ async function Reader({ params }: { params: Promise<{ slug: string; chapterNumbe
     /* already decoded */
   }
 
-  const [mangaResult, chapterResult, listResult] = await Promise.all([
+  const [mangaResult, listResult] = await Promise.all([
     load(() => mangaApi.getBySlug(slug)),
-    load(() => mangaApi.chapter(slug, chapterNumber)),
     load(() => mangaApi.chapters(slug)),
   ]);
 
@@ -27,20 +26,24 @@ async function Reader({ params }: { params: Promise<{ slug: string; chapterNumbe
     if (mangaResult.error.kind === "not-found") notFound();
     return <ApiNotice kind={mangaResult.error.kind} message={mangaResult.error.message} feature="The reader" />;
   }
-  if (!chapterResult.ok) {
-    if (chapterResult.error.kind === "not-found") notFound();
-    return <ApiNotice kind={chapterResult.error.kind} message={chapterResult.error.message} feature="The reader" />;
-  }
 
   const manga = mangaResult.data;
-  const chapter = chapterResult.data;
-  const all = sortChapters(listResult.ok ? listResult.data : (manga.chapters ?? [chapter]), "asc").map((c) => ({
+  const rawChapters = listResult.ok ? listResult.data : (manga.chapters ?? []);
+  const ordered = sortChapters(rawChapters, "asc");
+
+  const matched = ordered.find(
+    (c) => c.chapterNumber.toLowerCase() === chapterNumber.toLowerCase() || String(c.id) === chapterNumber,
+  );
+  if (!matched) notFound();
+
+  const detailResult = await load(() => mangaApi.chapterDetail(matched.id));
+  const chapter = detailResult.ok ? detailResult.data : matched;
+
+  const all = ordered.map((c) => ({
     id: c.id,
     chapterNumber: c.chapterNumber,
     title: c.title,
   }));
-  if (!all.some((c) => c.id === chapter.id))
-    all.push({ id: chapter.id, chapterNumber: chapter.chapterNumber, title: chapter.title });
 
   const index = all.findIndex((c) => c.id === chapter.id);
   const prev = index > 0 ? all[index - 1] : null;
@@ -51,7 +54,6 @@ async function Reader({ params }: { params: Promise<{ slug: string; chapterNumbe
       key={chapter.id}
       manga={{ id: manga.id, slug: manga.slug, title: manga.title }}
       chapter={chapter}
-      pages={Array.isArray(chapter.pages) ? chapter.pages : []}
       chapters={all}
       prev={prev}
       next={next}

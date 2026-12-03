@@ -1,14 +1,17 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, BookOpen } from "@gravity-ui/icons";
+import { ArrowLeft, ArrowRight, BookOpen, Lock } from "@gravity-ui/icons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import Skeleton from "react-loading-skeleton";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { SelectDropdown, type DropdownOption } from "@/components/SelectDropdown";
+import { ApiNotice, EmptyState } from "@/components/ui";
 import { isApiError } from "@/lib/api/client";
-import { historyApi, progressApi } from "@/lib/api/endpoints";
+import { mangaApi, progressApi } from "@/lib/api/endpoints";
 import { chapterLabel } from "@/lib/format";
+import { useAuthedQuery } from "@/lib/hooks/useAuthedQuery";
 import type { Chapter } from "@/types/api";
 
 interface NavChapter {
@@ -20,7 +23,6 @@ interface NavChapter {
 interface Props {
   manga: { id: number; slug: string; title: string };
   chapter: Chapter;
-  pages: string[];
   chapters: NavChapter[]; // ascending
   prev: NavChapter | null;
   next: NavChapter | null;
@@ -34,11 +36,11 @@ function chapterHref(slug: string, c: NavChapter) {
 
 /**
  * Vertical (webtoon-style) reader.
- * - Tracks the page in view and upserts `reading_progress` (debounced).
- * - Records `reading_history` on open, and marks it completed at the last page.
+ * - Fetches protected page URLs from `GET /api/chapters/:id/pages` (requires JWT).
+ * - Tracks the page in view and upserts `PUT /api/progress` (which also updates `reading_history`).
  * - Restores `?page=N` from Continue Reading links.
  */
-export function ChapterReader({ manga, chapter, pages, chapters, prev, next }: Props) {
+export function ChapterReader({ manga, chapter, chapters, prev, next }: Props) {
   const router = useRouter();
   const { token, status, clearSession } = useAuth();
   const [currentPage, setCurrentPage] = useState(1);
@@ -48,6 +50,12 @@ export function ChapterReader({ manga, chapter, pages, chapters, prev, next }: P
   const pageRefs = useRef<(HTMLDivElement | null)[]>([]);
   const endRef = useRef<HTMLDivElement>(null);
   const lastSaved = useRef<number>(0);
+
+  const pagesQuery = useAuthedQuery(`chapter-pages:${chapter.id}`, (authToken) =>
+    mangaApi.chapterPages(chapter.id, authToken),
+  );
+
+  const pages = Array.isArray(pagesQuery.data?.pages) ? pagesQuery.data.pages : [];
   const total = pages.length || chapter.pageCount;
 
   const chapterOptions = useMemo<DropdownOption[]>(
@@ -60,18 +68,20 @@ export function ChapterReader({ manga, chapter, pages, chapters, prev, next }: P
     [chapters],
   );
 
-  /* ---------- restore ?page=N once on mount ---------- */
+  /* ---------- restore ?page=N once pages are rendered ---------- */
   useEffect(() => {
+    if (!pages.length) return;
     const target = Number(new URLSearchParams(window.location.search).get("page"));
     if (Number.isInteger(target) && target > 1) {
       requestAnimationFrame(() => pageRefs.current[target - 1]?.scrollIntoView({ block: "start" }));
     } else {
       window.scrollTo({ top: 0 });
     }
-  }, [chapter.id]);
+  }, [chapter.id, pages.length]);
 
   /* ---------- track page in view ---------- */
   useEffect(() => {
+    if (!pages.length) return;
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -96,50 +106,28 @@ export function ChapterReader({ manga, chapter, pages, chapters, prev, next }: P
     };
   }, [pages.length, chapter.id]);
 
-  /* ---------- sync helpers ---------- */
+  /* ---------- sync error helper ---------- */
   const handleSyncError = useEffectEvent((error: unknown) => {
     if (!isApiError(error)) return;
     if (error.kind === "unauthorized") clearSession();
-    else if (error.kind === "not-implemented") setSyncNote("Progress sync is coming soon.");
     else if (error.kind === "network") setSyncNote("Offline — progress not saved.");
   });
 
-  /* ---------- history: mark chapter as opened (don't downgrade completed) ---------- */
+  /* ---------- progress + history: debounced PUT /api/progress ---------- */
   useEffect(() => {
-    if (!token) return;
-    let cancelled = false;
-    historyApi
-      .list(token, manga.id)
-      .then((rows) => {
-        const existing = rows.find((r) => r.chapterId === chapter.id);
-        if (cancelled || existing?.isCompleted) return;
-        return historyApi.record(token, { mangaId: manga.id, chapterId: chapter.id, isCompleted: false });
-      })
-      .catch(handleSyncError);
-    return () => {
-      cancelled = true;
-    };
-  }, [token, manga.id, chapter.id]);
-
-  /* ---------- history: completed when the end sentinel is reached ---------- */
-  useEffect(() => {
-    if (!token || !completed) return;
-    historyApi.record(token, { mangaId: manga.id, chapterId: chapter.id, isCompleted: true }).catch(handleSyncError);
-  }, [token, completed, manga.id, chapter.id]);
-
-  /* ---------- progress: debounced upsert of current page ---------- */
-  useEffect(() => {
-    if (!token || currentPage === lastSaved.current) return;
+    if (!token || !pages.length) return;
+    if (!completed && currentPage === lastSaved.current) return;
+    const clampedPage = Math.max(1, Math.min(currentPage, total || currentPage));
     const timer = window.setTimeout(() => {
       progressApi
-        .save(token, { mangaId: manga.id, chapterId: chapter.id, currentPage })
+        .save(token, { chapterId: chapter.id, currentPage: clampedPage, isCompleted: completed || undefined })
         .then(() => {
-          lastSaved.current = currentPage;
+          lastSaved.current = clampedPage;
         })
         .catch(handleSyncError);
-    }, SAVE_DEBOUNCE_MS);
+    }, completed ? 200 : SAVE_DEBOUNCE_MS);
     return () => window.clearTimeout(timer);
-  }, [token, currentPage, manga.id, chapter.id]);
+  }, [token, currentPage, completed, chapter.id, pages.length, total]);
 
   /* ---------- keyboard shortcuts ---------- */
   const onKey = useEffectEvent((e: KeyboardEvent) => {
@@ -220,45 +208,70 @@ export function ChapterReader({ manga, chapter, pages, chapters, prev, next }: P
         <h1 className="mx-auto max-w-3xl px-4 pb-2 pt-6 text-center text-lg font-bold text-zinc-300">{chapter.title}</h1>
       ) : null}
 
-      {status === "anonymous" ? (
-        <p className="mx-auto mt-4 max-w-3xl px-4 text-center text-xs text-zinc-500">
-          <Link href={`/login?next=${encodeURIComponent(chapterHref(manga.slug, chapter))}`} className="text-violet-300 hover:underline">
-            Sign in
-          </Link>{" "}
-          to save your reading progress.
-        </p>
-      ) : syncNote ? (
+      {syncNote ? (
         <p className="mx-auto mt-4 max-w-3xl px-4 text-center text-xs text-zinc-500">{syncNote}</p>
       ) : null}
 
       {/* Pages */}
-      <div className="mx-auto mt-4 flex max-w-3xl flex-col" onClick={() => setShowBars((v) => !v)}>
-        {pages.length === 0 ? (
-          <p className="card mx-4 px-6 py-16 text-center text-sm text-zinc-400">This chapter has no pages yet.</p>
+      <div className="mx-auto mt-4 flex max-w-3xl flex-col px-4 sm:px-0">
+        {status === "anonymous" ? (
+          <EmptyState
+            icon={<Lock className="h-6 w-6" />}
+            title="Sign in to read this chapter"
+            description="Create a free account or sign in to view chapter pages and sync your reading progress."
+            action={
+              <div className="mt-2 flex gap-2">
+                <Link
+                  href={`/login?next=${encodeURIComponent(chapterHref(manga.slug, chapter))}`}
+                  className="btn btn-primary"
+                >
+                  Sign in
+                </Link>
+                <Link
+                  href={`/register?next=${encodeURIComponent(chapterHref(manga.slug, chapter))}`}
+                  className="btn btn-ghost"
+                >
+                  Create account
+                </Link>
+              </div>
+            }
+          />
+        ) : pagesQuery.loading && !pagesQuery.data ? (
+          <div className="space-y-4">
+            {[0, 1, 2].map((i) => (
+              <Skeleton key={i} height={440} borderRadius={12} />
+            ))}
+          </div>
+        ) : pagesQuery.error ? (
+          <ApiNotice kind={pagesQuery.error.kind} message={pagesQuery.error.message} feature="Chapter pages" />
+        ) : pages.length === 0 ? (
+          <p className="card px-6 py-16 text-center text-sm text-zinc-400">This chapter has no pages yet.</p>
         ) : (
-          pages.map((src, i) => (
-            <div
-              key={`${chapter.id}-${i}`}
-              data-page={i + 1}
-              ref={(el) => {
-                pageRefs.current[i] = el;
-              }}
-              className="relative min-h-[40vh] bg-surface"
-            >
-              {/* Webtoon strips have unknown dimensions, so a plain <img> is the right tool here. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={src}
-                alt={`${chapterLabel(chapter.chapterNumber)} page ${i + 1}`}
-                loading={i < 3 ? "eager" : "lazy"}
-                decoding="async"
-                className="block w-full select-none"
-                draggable={false}
-              />
-            </div>
-          ))
+          <div className="flex flex-col" onClick={() => setShowBars((v) => !v)}>
+            {pages.map((src, i) => (
+              <div
+                key={`${chapter.id}-${i}`}
+                data-page={i + 1}
+                ref={(el) => {
+                  pageRefs.current[i] = el;
+                }}
+                className="relative min-h-[40vh] bg-surface"
+              >
+                {/* Webtoon strips have unknown dimensions, so a plain <img> is the right tool here. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={src}
+                  alt={`${chapterLabel(chapter.chapterNumber)} page ${i + 1}`}
+                  loading={i < 3 ? "eager" : "lazy"}
+                  decoding="async"
+                  className="block w-full select-none"
+                  draggable={false}
+                />
+              </div>
+            ))}
+            <div ref={endRef} className="h-px" />
+          </div>
         )}
-        <div ref={endRef} className="h-px" />
       </div>
 
       {/* End of chapter */}
