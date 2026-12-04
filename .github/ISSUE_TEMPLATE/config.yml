@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Project README & Setup Guide
-    url: https://github.com/Ememman/MANHWA#readme
+  - name: Setup Guide (README)
+    url: ../../blob/main/README.md
     about: Check the README for local setup instructions before opening an issue.
+  - name: Security Policy
+    url: ../../blob/main/SECURITY.md
+    about: Report security vulnerabilities privately instead of opening a public issue.
