@@ -425,7 +425,7 @@ export function ChapterReader({ manga, chapter, chapters, prev, next }: Props) {
             exit={{ opacity: 0, scale: 0.85, y: 12 }}
             transition={{ duration: 0.18 }}
             onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-            className="fixed bottom-6 right-6 z-30 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-line bg-surface/90 text-zinc-200 shadow-xl shadow-black/50 backdrop-blur-lg transition hover:border-violet-500/60 hover:text-white"
+            className="fixed bottom-[5.5rem] right-6 z-30 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-line bg-surface/90 text-zinc-200 shadow-xl shadow-black/50 backdrop-blur-lg transition hover:border-violet-500/60 hover:text-white"
           >
             <ArrowUp className="h-4 w-4" />
           </motion.button>

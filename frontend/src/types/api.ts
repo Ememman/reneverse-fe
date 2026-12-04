@@ -184,6 +184,31 @@ export interface MangaQuery {
   limit?: number;
 }
 
+/* ------------------------------------------------------------------ Chat */
+
+export type ChatRole = "user" | "assistant";
+
+export interface ChatHistoryItem {
+  role: ChatRole;
+  content: string;
+}
+
+export interface ChatRecommendation {
+  id: string;
+  title: string;
+  type: MangaType;
+  status: MangaStatus;
+  author: string | null;
+  coverImage: string | null;
+}
+
+export interface ChatResponse {
+  reply: string;
+  recommendations: ChatRecommendation[];
+  suggestions: string[];
+  poweredBy: "ai" | "assistant";
+}
+
 /* ---------------------------------------------------------------- Errors */
 
 /** Shape produced by `AllExceptionsFilter`. */
