@@ -113,8 +113,8 @@ export const mangaApi = {
     return apiRequest<ChapterNavigation>(`/chapters/${encodeURIComponent(chapterId)}/navigation`);
   },
 
-  /** `GET /api/chapters/:id/pages` (JWT + MangaDex Chapter UUID) */
-  chapterPages(chapterId: string, token: string): Promise<ChapterPagesResult> {
+  /** `GET /api/chapters/:id/pages` (public or authenticated) */
+  chapterPages(chapterId: string, token?: string | null): Promise<ChapterPagesResult> {
     return apiRequest<ChapterPagesResult>(`/chapters/${encodeURIComponent(chapterId)}/pages`, { token });
   },
 };

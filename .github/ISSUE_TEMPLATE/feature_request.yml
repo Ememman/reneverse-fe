@@ -1,32 +1,31 @@
 name: Feature Request
-description: Suggest a new feature or enhancement for the Manhwa platform
+description: Suggest a new feature or UI/UX improvement for Reneverse
 title: "[Feat]: "
 labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
-        Have an idea to make the Manhwa platform better? Share the details below!
+        Have an idea to make **Reneverse** better? Share the details below!
 
   - type: dropdown
     id: area
     attributes:
       label: Target Area
-      description: Where would this feature live?
       options:
-        - Frontend (Next.js)
-        - Backend
-        - Full Stack
-        - UI / UX Design
-        - Infrastructure / CI
+        - Reader / Chapters
+        - Catalog / Browse
+        - Library / Bookmarks
+        - Authentication / Profile
+        - UI / UX & Animations
+        - Tooling / Docs
     validations:
       required: true
 
   - type: textarea
     id: problem
     attributes:
-      label: Problem Statement / Motivation
-      description: What problem does this solve or what reader/admin workflow does it improve?
+      label: Motivation
       placeholder: "As a reader, I want..."
     validations:
       required: true
@@ -35,7 +34,6 @@ body:
     id: solution
     attributes:
       label: Proposed Solution
-      description: Describe the feature, UI flow, or API endpoints you envision.
     validations:
       required: true
 
@@ -43,14 +41,6 @@ body:
     id: acceptance_criteria
     attributes:
       label: Acceptance Criteria
-      description: Checklist of concrete outcomes that define when this feature is complete.
       placeholder: |
-        - [ ] Backend endpoint returns ...
-        - [ ] Frontend page displays ...
-        - [ ] Unit/E2E tests cover ...
-
-  - type: textarea
-    id: alternatives
-    attributes:
-      label: Alternatives Considered
-      description: Any alternative approaches or references (e.g., similar platforms or libraries).
+        - [ ] UI displays ...
+        - [ ] Lint and build pass
