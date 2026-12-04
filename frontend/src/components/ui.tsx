@@ -82,8 +82,8 @@ export function ApiNotice({
       title: "Backend offline",
       body: (
         <>
-          Can&apos;t reach <code className="font-mono text-violet-300">{API_BASE_URL}</code>. Start{" "}
-          <code className="font-mono">reneverse-be</code> with <code className="font-mono">npm run start:dev</code>.
+          Can&apos;t reach <code className="font-mono text-violet-300">{API_BASE_URL}</code>. The backend may be waking
+          up or offline — try refreshing in a moment.
         </>
       ),
     },
