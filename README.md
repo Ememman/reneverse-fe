@@ -1,79 +1,56 @@
-# MANHWA
+# Reneverse
 
-Manhwa discovery and reading platform featuring a **Next.js** frontend. The backend API is maintained/implemented separately (to be added in `backend/` or connected via `NEXT_PUBLIC_API_URL`).
+A modern **Next.js** frontend for discovering and reading manhwa, manga, and manhua, powered by the `reneverse-be` NestJS API (live MangaDex + MySQL auth/library).
 
-## Repository Structure
+## Features
 
-```text
-MANHWA/
-├── .github/
-│   ├── ISSUE_TEMPLATE/
-│   │   ├── bug_report.yml
-│   │   ├── config.yml
-│   │   ├── feature_request.yml
-│   │   └── task.yml
-│   └── PULL_REQUEST_TEMPLATE.md
-├── frontend/                    # Next.js App Router (TypeScript, Tailwind CSS)
-│   ├── src/
-│   │   ├── app/
-│   │   │   ├── manhwa/[slug]/   # Series detail & chapters page
-│   │   │   ├── layout.tsx       # Root layout with navigation
-│   │   │   └── page.tsx         # Featured catalog page
-│   │   ├── components/          # Reusable UI components (Navbar, ManhwaCard)
-│   │   ├── lib/                 # Typed REST API client
-│   │   └── types/               # Frontend domain TypeScript types
-│   └── .env.example
-└── package.json                 # Convenience root scripts
-```
+- **Browse & Search** — Filter by type (`manga`, `manhwa`, `manhua`, `comic`), status, and genre.
+- **Open Webtoon Reader** — Read chapters freely without logging in, with customizable reading width, image proxy support, keyboard shortcuts (`←` / `→`), and back-to-top navigation.
+- **Optional Account Sync** — Sign up or sign in to bookmark series, track reading history, and continue reading across devices.
+- **Polished UI** — 3D sculpted **R** logo & favicon, Framer Motion animations, Gravity UI icons, custom animated dropdowns, and loading skeletons.
 
-## Prerequisites
+## Quick Start
 
-- **Node.js** 20+ (tested on Node 24)
-- **npm** 10+
+### Prerequisites
 
-## Getting Started
+- **Node.js** 20+
+- Running `reneverse-be` API server (default `http://localhost:3001/api`)
 
-### 1. Environment Variables
-
-Copy the example environment file to configure the backend API URL (`NEXT_PUBLIC_API_URL`, defaults to `http://localhost:4000/api`):
+### 1. Configure Environment
 
 ```bash
 cp frontend/.env.example frontend/.env.local
 ```
 
-### 2. Install Dependencies
+Set `NEXT_PUBLIC_API_URL` in `frontend/.env.local`:
+
+```env
+NEXT_PUBLIC_API_URL=http://localhost:3001/api
+```
+
+### 2. Install & Run
 
 ```bash
 npm --prefix frontend install
-```
-
-### 3. Run in Development
-
-Start the Next.js frontend (defaults to `http://localhost:3000`):
-
-```bash
 npm run dev
 ```
 
-## Expected Backend API Contract
+Open [http://localhost:3000](http://localhost:3000).
 
-The frontend fetches data from `NEXT_PUBLIC_API_URL` (default: `http://localhost:4000/api`) and currently expects the following endpoints:
+## Scripts
 
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| `GET` | `/api/manhwa` | List Manhwa catalog |
-| `GET` | `/api/manhwa/:slug` | Get Manhwa details and chapter list by slug |
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start Next.js dev server (`http://localhost:3000`) |
+| `npm run build` | Run TypeScript check and production build |
+| `npm run lint` | Run ESLint |
 
-## Verification Commands
+## Tech Stack
 
-```bash
-# Build frontend
-npm run build
+- **Next.js 16** (App Router, React 19, TypeScript)
+- **Tailwind CSS v4**
+- **Framer Motion** · **Gravity UI Icons** · **React Loading Skeleton**
 
-# Lint frontend
-npm run lint
-```
+## Contributing & License
 
-## Contributing
-
-Please use the provided GitHub templates when opening an [issue](.github/ISSUE_TEMPLATE) or submitting a [pull request](.github/PULL_REQUEST_TEMPLATE.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). Licensed under the [MIT License](LICENSE).

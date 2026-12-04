@@ -1,17 +1,17 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, BookOpen, Lock } from "@gravity-ui/icons";
+import { ArrowLeft, ArrowRight, ArrowUp, BookOpen, Sliders, TriangleExclamation } from "@gravity-ui/icons";
+import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Skeleton from "react-loading-skeleton";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { SelectDropdown, type DropdownOption } from "@/components/SelectDropdown";
-import { ApiNotice, EmptyState } from "@/components/ui";
-import { isApiError, resolveImageUrl } from "@/lib/api/client";
-import { mangaApi, progressApi } from "@/lib/api/endpoints";
+import { ApiNotice } from "@/components/ui";
+import { ApiError, isApiError, resolveImageUrl } from "@/lib/api/client";
+import { mangaApi, progressApi, type ChapterPagesResult } from "@/lib/api/endpoints";
 import { chapterLabel } from "@/lib/format";
-import { useAuthedQuery } from "@/lib/hooks/useAuthedQuery";
 import type { Chapter } from "@/types/api";
 
 interface NavChapter {
@@ -28,17 +28,57 @@ interface Props {
   next: NavChapter | null;
 }
 
+type ReaderWidth = "compact" | "standard" | "wide";
+
+const WIDTH_CLASSES: Record<ReaderWidth, string> = {
+  compact: "max-w-xl",
+  standard: "max-w-3xl",
+  wide: "max-w-5xl",
+};
+
+const WIDTH_OPTIONS: DropdownOption[] = [
+  { value: "compact", label: "Compact" },
+  { value: "standard", label: "Standard" },
+  { value: "wide", label: "Wide" },
+];
+
+const WIDTH_STORAGE_KEY = "reneverse.reader.width";
 const SAVE_DEBOUNCE_MS = 1200;
+
+const widthListeners = new Set<() => void>();
+function subscribeWidth(listener: () => void) {
+  widthListeners.add(listener);
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === WIDTH_STORAGE_KEY) listener();
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    widthListeners.delete(listener);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+function getWidthSnapshot(): ReaderWidth {
+  try {
+    const saved = window.localStorage.getItem(WIDTH_STORAGE_KEY) as ReaderWidth | null;
+    if (saved && saved in WIDTH_CLASSES) return saved;
+  } catch {
+    /* ignore */
+  }
+  return "standard";
+}
+function getWidthServerSnapshot(): ReaderWidth {
+  return "standard";
+}
 
 function chapterHref(mangaId: string, c: Pick<NavChapter, "id">) {
   return `/manga/${encodeURIComponent(mangaId)}/chapter/${encodeURIComponent(c.id)}`;
 }
 
 /**
- * Vertical (webtoon-style) reader.
- * - Fetches protected page URLs from `GET /api/chapters/:id/pages` (requires JWT).
- * - Tracks the page in view and upserts `PUT /api/progress` (which also updates `reading_history`).
- * - Restores `?page=N` from Continue Reading links.
+ * Vertical (webtoon-style) reader — open to guests and signed-in readers alike.
+ * - Fetches page URLs from `GET /api/chapters/:id/pages` (passing JWT when signed in).
+ * - When signed in, tracks the page in view and upserts `PUT /api/progress`.
+ * - Supports customizable reading width, image retry, keyboard navigation, and back-to-top.
  */
 export function ChapterReader({ manga, chapter, chapters, prev, next }: Props) {
   const router = useRouter();
@@ -46,16 +86,55 @@ export function ChapterReader({ manga, chapter, chapters, prev, next }: Props) {
   const [currentPage, setCurrentPage] = useState(1);
   const [completed, setCompleted] = useState(false);
   const [showBars, setShowBars] = useState(true);
+  const [showTopBtn, setShowTopBtn] = useState(false);
   const [syncNote, setSyncNote] = useState<string | null>(null);
+  const width = useSyncExternalStore(subscribeWidth, getWidthSnapshot, getWidthServerSnapshot);
+  const [failedPages, setFailedPages] = useState<Record<number, number>>({});
+  const [pagesState, setPagesState] = useState<{
+    chapterId: string;
+    data?: ChapterPagesResult;
+    error?: ApiError;
+  } | null>(null);
+
   const pageRefs = useRef<(HTMLDivElement | null)[]>([]);
   const endRef = useRef<HTMLDivElement>(null);
   const lastSaved = useRef<number>(0);
 
-  const pagesQuery = useAuthedQuery(`chapter-pages:${chapter.id}`, (authToken) =>
-    mangaApi.chapterPages(chapter.id, authToken),
-  );
+  function updateWidth(nextWidth: string) {
+    if (!(nextWidth in WIDTH_CLASSES)) return;
+    try {
+      window.localStorage.setItem(WIDTH_STORAGE_KEY, nextWidth);
+    } catch {
+      /* ignore */
+    }
+    for (const listener of widthListeners) listener();
+  }
 
-  const pages = Array.isArray(pagesQuery.data?.pages) ? pagesQuery.data.pages : [];
+  // Fetch chapter pages for everyone (guests + signed-in users)
+  useEffect(() => {
+    if (status === "loading") return;
+    let cancelled = false;
+    mangaApi.chapterPages(chapter.id, token).then(
+      (data) => {
+        if (!cancelled) setPagesState({ chapterId: chapter.id, data });
+      },
+      (err: unknown) => {
+        if (cancelled) return;
+        const apiError = isApiError(err) ? err : new ApiError(500, "server", [String(err)]);
+        if (apiError.kind === "unauthorized" && token) clearSession();
+        setPagesState({ chapterId: chapter.id, error: apiError });
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [chapter.id, token, status, clearSession]);
+
+  const settled = pagesState !== null && pagesState.chapterId === chapter.id;
+  const pagesLoading = status === "loading" || !settled;
+  const pagesError = settled ? pagesState.error : undefined;
+  const rawPages = pagesState?.data?.pages ?? chapter.pages;
+  const pages = Array.isArray(rawPages) ? rawPages : [];
   const total = pages.length || chapter.pageCount;
 
   const chapterOptions = useMemo<DropdownOption[]>(
@@ -78,6 +157,14 @@ export function ChapterReader({ manga, chapter, chapters, prev, next }: Props) {
       window.scrollTo({ top: 0 });
     }
   }, [chapter.id, pages.length]);
+
+  /* ---------- show floating back-to-top button on scroll ---------- */
+  useEffect(() => {
+    const onScroll = () => setShowTopBtn(window.scrollY > 600);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   /* ---------- track page in view ---------- */
   useEffect(() => {
@@ -113,7 +200,7 @@ export function ChapterReader({ manga, chapter, chapters, prev, next }: Props) {
     else if (error.kind === "network") setSyncNote("Offline — progress not saved.");
   });
 
-  /* ---------- progress + history: debounced PUT /api/progress ---------- */
+  /* ---------- progress + history: debounced PUT /api/progress (signed-in users) ---------- */
   useEffect(() => {
     if (!token || !pages.length) return;
     if (!completed && currentPage === lastSaved.current) return;
@@ -157,14 +244,27 @@ export function ChapterReader({ manga, chapter, chapters, prev, next }: Props) {
         </span>
       )}
 
-      <SelectDropdown
-        ariaLabel={`Select chapter (${position})`}
-        value={chapter.id}
-        options={chapterOptions}
-        icon={<BookOpen className="h-4 w-4" />}
-        onChange={(nextChapterId) => router.push(chapterHref(manga.id, { id: nextChapterId }))}
-        className="w-full max-w-xs"
-      />
+      <div className="flex min-w-0 flex-1 items-center justify-center gap-2">
+        <SelectDropdown
+          ariaLabel={`Select chapter (${position})`}
+          value={chapter.id}
+          options={chapterOptions}
+          icon={<BookOpen className="h-4 w-4" />}
+          onChange={(nextChapterId) => router.push(chapterHref(manga.id, { id: nextChapterId }))}
+          className="w-full max-w-xs"
+        />
+        {position === "top" ? (
+          <SelectDropdown
+            ariaLabel="Reader width"
+            value={width}
+            options={WIDTH_OPTIONS}
+            icon={<Sliders className="h-4 w-4" />}
+            onChange={updateWidth}
+            align="right"
+            className="hidden w-36 sm:block"
+          />
+        ) : null}
+      </div>
 
       {next ? (
         <Link href={chapterHref(manga.id, next)} className="btn btn-primary !px-3 !py-2" aria-label="Next chapter">
@@ -187,9 +287,12 @@ export function ChapterReader({ manga, chapter, chapters, prev, next }: Props) {
           showBars ? "translate-y-0" : "-translate-y-[200%]"
         }`}
       >
-        <div className="mx-auto flex max-w-3xl flex-col gap-2 px-4 py-3">
+        <div className="mx-auto flex max-w-4xl flex-col gap-2 px-4 py-3">
           <div className="flex items-center justify-between gap-3 text-sm">
-            <Link href={`/manga/${encodeURIComponent(manga.id)}`} className="inline-flex min-w-0 items-center gap-1.5 font-semibold hover:text-violet-300">
+            <Link
+              href={`/manga/${encodeURIComponent(manga.id)}`}
+              className="inline-flex min-w-0 items-center gap-1.5 font-semibold hover:text-violet-300"
+            >
               <ArrowLeft className="h-4 w-4 shrink-0" />
               <span className="truncate">{manga.title}</span>
             </Link>
@@ -200,7 +303,11 @@ export function ChapterReader({ manga, chapter, chapters, prev, next }: Props) {
           {navBar("top")}
         </div>
         <div className="h-0.5 bg-white/5">
-          <div className="h-full bg-gradient-to-r from-violet-500 to-pink-500 transition-all" style={{ width: `${progressPct}%` }} />
+          <motion.div
+            className="h-full bg-gradient-to-r from-violet-500 to-pink-500"
+            animate={{ width: `${progressPct}%` }}
+            transition={{ duration: 0.25, ease: "easeOut" }}
+          />
         </div>
       </div>
 
@@ -208,67 +315,79 @@ export function ChapterReader({ manga, chapter, chapters, prev, next }: Props) {
         <h1 className="mx-auto max-w-3xl px-4 pb-2 pt-6 text-center text-lg font-bold text-zinc-300">{chapter.title}</h1>
       ) : null}
 
-      {syncNote ? (
-        <p className="mx-auto mt-4 max-w-3xl px-4 text-center text-xs text-zinc-500">{syncNote}</p>
+      {status === "anonymous" ? (
+        <p className="mx-auto mt-3 max-w-3xl px-4 text-center text-xs text-zinc-500">
+          Reading as guest ·{" "}
+          <Link href={`/login?next=${encodeURIComponent(chapterHref(manga.id, chapter))}`} className="text-violet-300 hover:underline">
+            Sign in
+          </Link>{" "}
+          to sync reading progress across devices.
+        </p>
+      ) : syncNote ? (
+        <p className="mx-auto mt-3 max-w-3xl px-4 text-center text-xs text-zinc-500">{syncNote}</p>
       ) : null}
 
       {/* Pages */}
-      <div className="mx-auto mt-4 flex max-w-3xl flex-col px-4 sm:px-0">
-        {status === "anonymous" ? (
-          <EmptyState
-            icon={<Lock className="h-6 w-6" />}
-            title="Sign in to read this chapter"
-            description="Create a free account or sign in to view chapter pages and sync your reading progress."
-            action={
-              <div className="mt-2 flex gap-2">
-                <Link
-                  href={`/login?next=${encodeURIComponent(chapterHref(manga.id, chapter))}`}
-                  className="btn btn-primary"
-                >
-                  Sign in
-                </Link>
-                <Link
-                  href={`/register?next=${encodeURIComponent(chapterHref(manga.id, chapter))}`}
-                  className="btn btn-ghost"
-                >
-                  Create account
-                </Link>
-              </div>
-            }
-          />
-        ) : pagesQuery.loading && !pagesQuery.data ? (
+      <div className={`mx-auto mt-4 flex flex-col px-4 transition-[max-width] duration-300 sm:px-0 ${WIDTH_CLASSES[width]}`}>
+        {pagesLoading && pages.length === 0 ? (
           <div className="space-y-4">
             {[0, 1, 2].map((i) => (
               <Skeleton key={i} height={440} borderRadius={12} />
             ))}
           </div>
-        ) : pagesQuery.error ? (
-          <ApiNotice kind={pagesQuery.error.kind} message={pagesQuery.error.message} feature="Chapter pages" />
+        ) : pagesError && pages.length === 0 ? (
+          <ApiNotice kind={pagesError.kind} message={pagesError.message} feature="Chapter pages" />
         ) : pages.length === 0 ? (
           <p className="card px-6 py-16 text-center text-sm text-zinc-400">This chapter has no pages yet.</p>
         ) : (
           <div className="flex flex-col" onClick={() => setShowBars((v) => !v)}>
-            {pages.map((src, i) => (
-              <div
-                key={`${chapter.id}-${i}`}
-                data-page={i + 1}
-                ref={(el) => {
-                  pageRefs.current[i] = el;
-                }}
-                className="relative min-h-[40vh] bg-surface"
-              >
-                {/* Webtoon strips have unknown dimensions, so a plain <img> is the right tool here. */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={resolveImageUrl(src) ?? src}
-                  alt={`${chapterLabel(chapter.chapterNumber)} page ${i + 1}`}
-                  loading={i < 3 ? "eager" : "lazy"}
-                  decoding="async"
-                  className="block w-full select-none"
-                  draggable={false}
-                />
-              </div>
-            ))}
+            {pages.map((src, i) => {
+              const retries = failedPages[i] ?? 0;
+              const isFailed = retries < 0;
+              const imgSrc = resolveImageUrl(src) ?? src;
+              return (
+                <div
+                  key={`${chapter.id}-${i}`}
+                  data-page={i + 1}
+                  ref={(el) => {
+                    pageRefs.current[i] = el;
+                  }}
+                  className="relative min-h-[40vh] bg-surface"
+                >
+                  {isFailed ? (
+                    <div
+                      onClick={(e) => e.stopPropagation()}
+                      className="flex min-h-[40vh] flex-col items-center justify-center gap-3 border-y border-line/60 px-4 py-12 text-center"
+                    >
+                      <TriangleExclamation className="h-6 w-6 text-amber-400" />
+                      <p className="text-sm text-zinc-400">Failed to load page {i + 1}.</p>
+                      <button
+                        type="button"
+                        onClick={() => setFailedPages((prev) => ({ ...prev, [i]: Math.abs(prev[i] ?? 0) + 1 }))}
+                        className="btn btn-ghost cursor-pointer !py-1.5 text-xs"
+                      >
+                        Retry page
+                      </button>
+                    </div>
+                  ) : (
+                    /* Webtoon strips have unknown dimensions, so a plain <img> is the right tool here. */
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      key={retries}
+                      src={imgSrc}
+                      alt={`${chapterLabel(chapter.chapterNumber)} page ${i + 1}`}
+                      loading={i < 3 ? "eager" : "lazy"}
+                      decoding="async"
+                      onError={() =>
+                        setFailedPages((prev) => ({ ...prev, [i]: -(Math.abs(prev[i] ?? 0) + 1) }))
+                      }
+                      className="block w-full select-none"
+                      draggable={false}
+                    />
+                  )}
+                </div>
+              );
+            })}
             <div ref={endRef} className="h-px" />
           </div>
         )}
@@ -294,6 +413,24 @@ export function ChapterReader({ manga, chapter, chapters, prev, next }: Props) {
           Tip: use ← / → keys to switch chapters. Tap pages to hide the toolbar.
         </p>
       </div>
+
+      {/* Floating back-to-top button */}
+      <AnimatePresence>
+        {showTopBtn ? (
+          <motion.button
+            type="button"
+            aria-label="Back to top"
+            initial={{ opacity: 0, scale: 0.85, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.85, y: 12 }}
+            transition={{ duration: 0.18 }}
+            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+            className="fixed bottom-6 right-6 z-30 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-line bg-surface/90 text-zinc-200 shadow-xl shadow-black/50 backdrop-blur-lg transition hover:border-violet-500/60 hover:text-white"
+          >
+            <ArrowUp className="h-4 w-4" />
+          </motion.button>
+        ) : null}
+      </AnimatePresence>
     </div>
   );
 }

@@ -1,26 +1,24 @@
 name: Bug Report
-description: Report a bug or unexpected behavior in the Manhwa platform
+description: Report a bug or unexpected behavior in Reneverse
 title: "[Bug]: "
 labels: ["bug", "triage"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time to report a bug! Please fill out the details below so we can reproduce and fix it quickly.
+        Thanks for reporting a bug in **Reneverse**! Fill out the details below so we can reproduce and fix it quickly.
 
   - type: dropdown
     id: area
     attributes:
       label: Affected Area
-      description: Which part of the project is affected?
       options:
         - Frontend (Next.js)
-        - Backend
-        - Manhwa Reader / Chapters
-        - Search / Catalog
-        - Authentication / Users
-        - DevOps / Tooling
-        - Full Stack / Both
+        - Reader / Chapters
+        - Browse / Search
+        - Authentication / Library
+        - API Integration
+        - Styling / Animations
     validations:
       required: true
 
@@ -28,7 +26,6 @@ body:
     id: description
     attributes:
       label: Bug Description
-      description: A clear and concise description of what the bug is.
       placeholder: Describe what went wrong...
     validations:
       required: true
@@ -37,12 +34,10 @@ body:
     id: reproduction
     attributes:
       label: Steps to Reproduce
-      description: Exact steps to reproduce the behavior.
       placeholder: |
         1. Go to '...'
         2. Click on '...'
-        3. Scroll down to '...'
-        4. See error
+        3. See error
     validations:
       required: true
 
@@ -50,22 +45,17 @@ body:
     id: expected
     attributes:
       label: Expected Behavior
-      description: What did you expect to happen instead?
     validations:
       required: true
 
   - type: textarea
     id: logs
     attributes:
-      label: Screenshots, Error Logs, or API Responses
-      description: Paste any relevant console logs, stack traces, or screenshots.
+      label: Screenshots or Console Logs
       render: shell
 
   - type: input
     id: environment
     attributes:
       label: Environment
-      description: OS, browser/device, and Node.js version (e.g., Windows 11, Chrome 130, Node 24)
       placeholder: "OS / Browser / Node version"
-    validations:
-      required: false
