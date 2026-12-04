@@ -3,6 +3,8 @@ import type {
   Bookmark,
   Chapter,
   ChapterNavigation,
+  ChatHistoryItem,
+  ChatResponse,
   Genre,
   HealthCheckResult,
   LoginPayload,
@@ -183,5 +185,19 @@ export const historyApi = {
   async list(token: string, mangaId?: string): Promise<ReadingHistory[]> {
     const raw = await apiRequest<unknown>("/history", { token, query: { mangaId } });
     return normalizeList<ReadingHistory>(raw).data;
+  },
+};
+
+/* ==========================================================================
+ * Chat Agent (Agent Kerwin)
+ * ======================================================================== */
+
+export const chatApi = {
+  /** `POST /api/chat` – public assistant grounded in live MangaDex catalog */
+  send(message: string, history?: ChatHistoryItem[]): Promise<ChatResponse> {
+    return apiRequest<ChatResponse>("/chat", {
+      method: "POST",
+      body: history?.length ? { message, history } : { message },
+    });
   },
 };
