@@ -35,7 +35,10 @@ function parse(raw: string | null): Session | null {
   if (!raw) return null;
   try {
     const value = JSON.parse(raw) as Partial<Session>;
-    if (typeof value.token === "string" && value.user && typeof value.user.id === "number") {
+    const hasValidId =
+      (typeof value.user?.id === "string" && value.user.id.length > 0) ||
+      typeof value.user?.id === "number";
+    if (typeof value.token === "string" && value.user && hasValidId) {
       return value as Session;
     }
   } catch {

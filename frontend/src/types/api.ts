@@ -9,7 +9,7 @@ export type UserRole = "user" | "admin";
 
 /** `AuthenticatedUser` from `auth.types.ts` (never contains password/tokenVersion). */
 export interface User {
-  id: number;
+  id: string | number;
   username: string;
   email: string;
   role: UserRole;
@@ -123,7 +123,7 @@ export interface Chapter {
 
 export interface Bookmark {
   id: string | number;
-  userId: number;
+  userId: string | number;
   /** MangaDex Manga UUID */
   mangaId: string;
   createdAt: string;
@@ -133,7 +133,7 @@ export interface Bookmark {
 /** One row per user + chapter: which chapters were read/completed. */
 export interface ReadingHistory {
   id: string | number;
-  userId: number;
+  userId: string | number;
   /** MangaDex Manga UUID */
   mangaId: string;
   /** MangaDex Chapter UUID */
@@ -149,7 +149,7 @@ export interface ReadingHistory {
 /** One row per user + manga: the "Continue Reading" resume position. */
 export interface ReadingProgress {
   id: string | number;
-  userId: number;
+  userId: string | number;
   /** MangaDex Manga UUID */
   mangaId: string;
   /** MangaDex Chapter UUID */

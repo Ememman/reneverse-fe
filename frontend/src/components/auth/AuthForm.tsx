@@ -82,6 +82,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       } else {
         setGeneral(["Something went wrong. Please try again."]);
       }
+    } finally {
       setSubmitting(false);
     }
   }
