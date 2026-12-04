@@ -10,13 +10,13 @@ import { chapterLabel, formatDate, sortChapters } from "@/lib/format";
 import { useAuthedQuery } from "@/lib/hooks/useAuthedQuery";
 import type { Chapter } from "@/types/api";
 
-function chapterHref(slug: string, chapter: Pick<Chapter, "chapterNumber">, page?: number) {
-  const base = `/manga/${slug}/chapter/${encodeURIComponent(chapter.chapterNumber)}`;
+function chapterHref(mangaId: string, chapter: Pick<Chapter, "id">, page?: number) {
+  const base = `/manga/${encodeURIComponent(mangaId)}/chapter/${encodeURIComponent(chapter.id)}`;
   return page && page > 1 ? `${base}?page=${page}` : base;
 }
 
 /** "Start reading" / "Continue Ch. X" driven by `reading_progress`. */
-export function ReadActions({ slug, mangaId, chapters }: { slug: string; mangaId: number; chapters: Chapter[] }) {
+export function ReadActions({ mangaId, chapters }: { mangaId: string; chapters: Chapter[] }) {
   const { data: progress } = useAuthedQuery(`progress:${mangaId}`, (token) =>
     progressApi.get(token, mangaId).catch((e: unknown) => {
       if (e instanceof ApiError && e.kind === "not-found") return null;
@@ -36,16 +36,16 @@ export function ReadActions({ slug, mangaId, chapters }: { slug: string; mangaId
   return (
     <>
       {resumeChapter && progress ? (
-        <Link href={chapterHref(slug, resumeChapter, progress.currentPage)} className="btn btn-primary !px-5 !py-3">
+        <Link href={chapterHref(mangaId, resumeChapter, progress.currentPage)} className="btn btn-primary !px-5 !py-3">
           <Play className="h-4 w-4" /> Continue {chapterLabel(resumeChapter.chapterNumber)}
         </Link>
       ) : (
-        <Link href={chapterHref(slug, firstChapter)} className="btn btn-primary !px-5 !py-3">
+        <Link href={chapterHref(mangaId, firstChapter)} className="btn btn-primary !px-5 !py-3">
           <Play className="h-4 w-4" /> Read first chapter
         </Link>
       )}
       {latestChapter && latestChapter.id !== firstChapter.id ? (
-        <Link href={chapterHref(slug, latestChapter)} className="btn btn-ghost !px-5 !py-3">
+        <Link href={chapterHref(mangaId, latestChapter)} className="btn btn-ghost !px-5 !py-3">
           Latest: {chapterLabel(latestChapter.chapterNumber)}
         </Link>
       ) : null}
@@ -54,14 +54,14 @@ export function ReadActions({ slug, mangaId, chapters }: { slug: string; mangaId
 }
 
 /** Chapter list with read / completed markers from `reading_history`. */
-export function ChapterList({ slug, mangaId, chapters }: { slug: string; mangaId: number; chapters: Chapter[] }) {
+export function ChapterList({ mangaId, chapters }: { mangaId: string; chapters: Chapter[] }) {
   const { status } = useAuth();
   const [order, setOrder] = useState<"desc" | "asc">("desc");
   const [filter, setFilter] = useState("");
   const { data: history } = useAuthedQuery(`history:${mangaId}`, (token) => historyApi.list(token, mangaId));
 
   const readMap = useMemo(() => {
-    const map = new Map<number, boolean>();
+    const map = new Map<string, boolean>();
     for (const h of history ?? []) if (h.mangaId === mangaId) map.set(h.chapterId, h.isCompleted);
     return map;
   }, [history, mangaId]);
@@ -118,7 +118,7 @@ export function ChapterList({ slug, mangaId, chapters }: { slug: string; mangaId
             return (
               <li key={chapter.id}>
                 <Link
-                  href={chapterHref(slug, chapter)}
+                  href={chapterHref(mangaId, chapter)}
                   className={`flex items-center justify-between gap-4 px-5 py-3.5 text-sm transition hover:bg-surface-2 ${
                     completed ? "text-zinc-500" : ""
                   }`}

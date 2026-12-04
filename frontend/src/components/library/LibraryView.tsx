@@ -90,9 +90,9 @@ export function LibraryView() {
 function BookmarksTab() {
   const { token } = useAuth();
   const { data, error, loading, reload } = useAuthedQuery("bookmarks:list", bookmarksApi.list);
-  const [removing, setRemoving] = useState<number | null>(null);
+  const [removing, setRemoving] = useState<string | null>(null);
 
-  async function remove(mangaId: number) {
+  async function remove(mangaId: string) {
     if (!token) return;
     setRemoving(mangaId);
     try {
@@ -186,11 +186,13 @@ function HistoryTab() {
           <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-500">{day}</h3>
           <ul className="card divide-y divide-line">
             {rows.map((h) => {
+              const mangaId = h.manga?.id ?? h.mangaId;
+              const chapterId = h.chapter?.id ?? h.chapterId;
               const href =
-                h.manga && h.chapter
-                  ? `/manga/${h.manga.slug}/chapter/${encodeURIComponent(h.chapter.chapterNumber)}`
-                  : h.manga
-                    ? `/manga/${h.manga.slug}`
+                mangaId && chapterId
+                  ? `/manga/${encodeURIComponent(mangaId)}/chapter/${encodeURIComponent(chapterId)}`
+                  : mangaId
+                    ? `/manga/${encodeURIComponent(mangaId)}`
                     : "#";
               return (
                 <li key={h.id}>

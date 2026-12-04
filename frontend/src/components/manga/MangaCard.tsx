@@ -15,7 +15,7 @@ export function MangaCard({ manga, priority = false }: { manga: Manga; priority?
 
   return (
     <motion.div whileHover={{ y: -4 }} transition={{ type: "spring", stiffness: 360, damping: 24 }}>
-      <Link href={`/manga/${manga.slug}`} className="group flex flex-col gap-2">
+      <Link href={`/manga/${manga.id}`} className="group flex flex-col gap-2">
         <div className="relative">
           <Cover
             src={manga.coverImage}

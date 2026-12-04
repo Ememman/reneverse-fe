@@ -13,11 +13,11 @@ import { mangaApi } from "@/lib/api/endpoints";
 import { STATUS_LABELS, STATUS_STYLES, TYPE_LABELS } from "@/lib/format";
 import type { Chapter } from "@/types/api";
 
-async function MangaDetail({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
+async function MangaDetail({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const [mangaResult, chaptersResult] = await Promise.all([
-    load(() => mangaApi.getBySlug(slug)),
-    load(() => mangaApi.chapters(slug)),
+    load(() => mangaApi.getById(id)),
+    load(() => mangaApi.chapters(id)),
   ]);
 
   if (!mangaResult.ok) {
@@ -92,8 +92,8 @@ async function MangaDetail({ params }: { params: Promise<{ slug: string }> }) {
             ) : null}
 
             <div className="mt-6 flex flex-wrap items-start gap-3">
-              <ReadActions slug={manga.slug} mangaId={manga.id} chapters={chapters} />
-              <BookmarkButton mangaId={manga.id} slug={manga.slug} />
+              <ReadActions mangaId={manga.id} chapters={chapters} />
+              <BookmarkButton mangaId={manga.id} />
             </div>
           </div>
         </div>
@@ -102,7 +102,7 @@ async function MangaDetail({ params }: { params: Promise<{ slug: string }> }) {
       {!chaptersResult.ok && !manga.chapters ? (
         <ApiNotice kind={chaptersResult.error.kind} message={chaptersResult.error.message} feature="The chapter list" />
       ) : (
-        <ChapterList slug={manga.slug} mangaId={manga.id} chapters={chapters} />
+        <ChapterList mangaId={manga.id} chapters={chapters} />
       )}
     </FadeIn>
   );
@@ -137,7 +137,7 @@ function DetailSkeleton() {
   );
 }
 
-export default function MangaDetailPage({ params }: PageProps<"/manga/[slug]">) {
+export default function MangaDetailPage({ params }: PageProps<"/manga/[id]">) {
   return (
     <div className="space-y-8">
       <Link href="/browse" className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-400 transition hover:text-white">

@@ -8,20 +8,20 @@ import Skeleton from "react-loading-skeleton";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { SelectDropdown, type DropdownOption } from "@/components/SelectDropdown";
 import { ApiNotice, EmptyState } from "@/components/ui";
-import { isApiError } from "@/lib/api/client";
+import { isApiError, resolveImageUrl } from "@/lib/api/client";
 import { mangaApi, progressApi } from "@/lib/api/endpoints";
 import { chapterLabel } from "@/lib/format";
 import { useAuthedQuery } from "@/lib/hooks/useAuthedQuery";
 import type { Chapter } from "@/types/api";
 
 interface NavChapter {
-  id: number;
+  id: string;
   chapterNumber: string;
   title: string | null;
 }
 
 interface Props {
-  manga: { id: number; slug: string; title: string };
+  manga: { id: string; title: string };
   chapter: Chapter;
   chapters: NavChapter[]; // ascending
   prev: NavChapter | null;
@@ -30,8 +30,8 @@ interface Props {
 
 const SAVE_DEBOUNCE_MS = 1200;
 
-function chapterHref(slug: string, c: NavChapter) {
-  return `/manga/${slug}/chapter/${encodeURIComponent(c.chapterNumber)}`;
+function chapterHref(mangaId: string, c: Pick<NavChapter, "id">) {
+  return `/manga/${encodeURIComponent(mangaId)}/chapter/${encodeURIComponent(c.id)}`;
 }
 
 /**
@@ -61,7 +61,7 @@ export function ChapterReader({ manga, chapter, chapters, prev, next }: Props) {
   const chapterOptions = useMemo<DropdownOption[]>(
     () =>
       [...chapters].reverse().map((c) => ({
-        value: c.chapterNumber,
+        value: c.id,
         label: chapterLabel(c.chapterNumber),
         sublabel: c.title ?? undefined,
       })),
@@ -133,8 +133,8 @@ export function ChapterReader({ manga, chapter, chapters, prev, next }: Props) {
   const onKey = useEffectEvent((e: KeyboardEvent) => {
     const target = e.target as HTMLElement | null;
     if (target && ["INPUT", "SELECT", "TEXTAREA"].includes(target.tagName)) return;
-    if (e.key === "ArrowLeft" && prev) router.push(chapterHref(manga.slug, prev));
-    if (e.key === "ArrowRight" && next) router.push(chapterHref(manga.slug, next));
+    if (e.key === "ArrowLeft" && prev) router.push(chapterHref(manga.id, prev));
+    if (e.key === "ArrowRight" && next) router.push(chapterHref(manga.id, next));
   });
   useEffect(() => {
     const handler = (e: KeyboardEvent) => onKey(e);
@@ -147,7 +147,7 @@ export function ChapterReader({ manga, chapter, chapters, prev, next }: Props) {
   const navBar = (position: "top" | "bottom") => (
     <div className="flex items-center justify-between gap-2">
       {prev ? (
-        <Link href={chapterHref(manga.slug, prev)} className="btn btn-ghost !px-3 !py-2" aria-label="Previous chapter">
+        <Link href={chapterHref(manga.id, prev)} className="btn btn-ghost !px-3 !py-2" aria-label="Previous chapter">
           <ArrowLeft className="h-4 w-4" />
           <span className="hidden sm:inline">Prev</span>
         </Link>
@@ -159,15 +159,15 @@ export function ChapterReader({ manga, chapter, chapters, prev, next }: Props) {
 
       <SelectDropdown
         ariaLabel={`Select chapter (${position})`}
-        value={chapter.chapterNumber}
+        value={chapter.id}
         options={chapterOptions}
         icon={<BookOpen className="h-4 w-4" />}
-        onChange={(num) => router.push(`/manga/${manga.slug}/chapter/${encodeURIComponent(num)}`)}
+        onChange={(nextChapterId) => router.push(chapterHref(manga.id, { id: nextChapterId }))}
         className="w-full max-w-xs"
       />
 
       {next ? (
-        <Link href={chapterHref(manga.slug, next)} className="btn btn-primary !px-3 !py-2" aria-label="Next chapter">
+        <Link href={chapterHref(manga.id, next)} className="btn btn-primary !px-3 !py-2" aria-label="Next chapter">
           <span className="hidden sm:inline">Next</span>
           <ArrowRight className="h-4 w-4" />
         </Link>
@@ -189,7 +189,7 @@ export function ChapterReader({ manga, chapter, chapters, prev, next }: Props) {
       >
         <div className="mx-auto flex max-w-3xl flex-col gap-2 px-4 py-3">
           <div className="flex items-center justify-between gap-3 text-sm">
-            <Link href={`/manga/${manga.slug}`} className="inline-flex min-w-0 items-center gap-1.5 font-semibold hover:text-violet-300">
+            <Link href={`/manga/${encodeURIComponent(manga.id)}`} className="inline-flex min-w-0 items-center gap-1.5 font-semibold hover:text-violet-300">
               <ArrowLeft className="h-4 w-4 shrink-0" />
               <span className="truncate">{manga.title}</span>
             </Link>
@@ -222,13 +222,13 @@ export function ChapterReader({ manga, chapter, chapters, prev, next }: Props) {
             action={
               <div className="mt-2 flex gap-2">
                 <Link
-                  href={`/login?next=${encodeURIComponent(chapterHref(manga.slug, chapter))}`}
+                  href={`/login?next=${encodeURIComponent(chapterHref(manga.id, chapter))}`}
                   className="btn btn-primary"
                 >
                   Sign in
                 </Link>
                 <Link
-                  href={`/register?next=${encodeURIComponent(chapterHref(manga.slug, chapter))}`}
+                  href={`/register?next=${encodeURIComponent(chapterHref(manga.id, chapter))}`}
                   className="btn btn-ghost"
                 >
                   Create account
@@ -260,7 +260,7 @@ export function ChapterReader({ manga, chapter, chapters, prev, next }: Props) {
                 {/* Webtoon strips have unknown dimensions, so a plain <img> is the right tool here. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={src}
+                  src={resolveImageUrl(src) ?? src}
                   alt={`${chapterLabel(chapter.chapterNumber)} page ${i + 1}`}
                   loading={i < 3 ? "eager" : "lazy"}
                   decoding="async"
@@ -280,11 +280,11 @@ export function ChapterReader({ manga, chapter, chapters, prev, next }: Props) {
           <p className="text-sm text-zinc-400">You&apos;ve reached the end of</p>
           <p className="text-lg font-bold">{chapterLabel(chapter.chapterNumber)}</p>
           {next ? (
-            <Link href={chapterHref(manga.slug, next)} className="btn btn-primary mt-4 !px-6 !py-3">
+            <Link href={chapterHref(manga.id, next)} className="btn btn-primary mt-4 !px-6 !py-3">
               Read {chapterLabel(next.chapterNumber)} <ArrowRight className="h-4 w-4" />
             </Link>
           ) : (
-            <Link href={`/manga/${manga.slug}`} className="btn btn-ghost mt-4">
+            <Link href={`/manga/${encodeURIComponent(manga.id)}`} className="btn btn-ghost mt-4">
               You&apos;re all caught up — back to series
             </Link>
           )}
