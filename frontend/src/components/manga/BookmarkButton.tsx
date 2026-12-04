@@ -11,7 +11,7 @@ import { bookmarksApi } from "@/lib/api/endpoints";
 import { useAuthedQuery } from "@/lib/hooks/useAuthedQuery";
 
 /** Toggles a row in `bookmarks` (unique per user + manga). */
-export function BookmarkButton({ mangaId, slug }: { mangaId: number; slug: string }) {
+export function BookmarkButton({ mangaId }: { mangaId: string }) {
   const router = useRouter();
   const { status, token, clearSession } = useAuth();
   const { data, error, loading } = useAuthedQuery("bookmarks:list", bookmarksApi.list);
@@ -25,7 +25,7 @@ export function BookmarkButton({ mangaId, slug }: { mangaId: number; slug: strin
 
   async function toggle() {
     if (status !== "authenticated" || !token) {
-      router.push(`/login?next=${encodeURIComponent(`/manga/${slug}`)}`);
+      router.push(`/login?next=${encodeURIComponent(`/manga/${mangaId}`)}`);
       return;
     }
     setPending(true);

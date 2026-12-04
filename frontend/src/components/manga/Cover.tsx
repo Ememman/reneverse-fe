@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { resolveImageUrl } from "@/lib/api/client";
 
 const GRADIENTS = [
   "from-violet-600 to-fuchsia-700",
@@ -25,12 +26,13 @@ export function Cover({
 }) {
   const hash = [...title].reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) >>> 0, 7);
   const gradient = GRADIENTS[hash % GRADIENTS.length];
+  const resolvedSrc = resolveImageUrl(src);
 
   return (
     <div className={`relative overflow-hidden bg-gradient-to-br ${gradient} ${className}`}>
-      {src ? (
+      {resolvedSrc ? (
         <Image
-          src={src}
+          src={resolvedSrc}
           alt={`${title} cover`}
           fill
           sizes={sizes}

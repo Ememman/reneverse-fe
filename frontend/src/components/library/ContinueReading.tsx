@@ -59,12 +59,13 @@ export function ContinueReading({ variant = "rail" }: { variant?: "rail" | "list
           {items.map((p) => {
             const manga = p.manga;
             const chapter = p.chapter;
-            const slug = manga?.slug;
+            const mangaId = manga?.id ?? p.mangaId;
+            const chapterId = chapter?.id ?? p.chapterId;
             const href =
-              slug && chapter
-                ? `/manga/${slug}/chapter/${encodeURIComponent(chapter.chapterNumber)}?page=${p.currentPage}`
-                : slug
-                  ? `/manga/${slug}`
+              mangaId && chapterId
+                ? `/manga/${encodeURIComponent(mangaId)}/chapter/${encodeURIComponent(chapterId)}?page=${p.currentPage}`
+                : mangaId
+                  ? `/manga/${encodeURIComponent(mangaId)}`
                   : "#";
             const pct = chapter?.pageCount ? Math.min(100, Math.round((p.currentPage / chapter.pageCount) * 100)) : 0;
 
