@@ -11,6 +11,34 @@ export const API_BASE_URL = normalizeApiBaseUrl(
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api",
 );
 
+/**
+ * Routes MangaDex image URLs through the backend's `GET /api/mangadex/image?url=...`
+ * proxy to avoid hotlink/CORS blocks, and resolves relative `/api/...` paths.
+ */
+export function resolveImageUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  const trimmed = url.trim();
+  if (!trimmed) return null;
+
+  // Already a relative backend proxy path like `/api/mangadex/image?url=...`
+  if (trimmed.startsWith("/api/")) {
+    const origin = API_BASE_URL.replace(/\/api$/, "");
+    return `${origin}${trimmed}`;
+  }
+
+  // Already pointing at our backend proxy
+  if (trimmed.includes("/mangadex/image?")) {
+    return trimmed;
+  }
+
+  // MangaDex CDN images need the backend image proxy
+  if (/^https?:\/\/[^/]*mangadex\.(org|network)\//i.test(trimmed)) {
+    return `${API_BASE_URL}/mangadex/image?url=${encodeURIComponent(trimmed)}`;
+  }
+
+  return trimmed;
+}
+
 export type ApiErrorKind =
   | "network" // backend unreachable
   | "unauthorized" // 401 – missing/invalid/revoked JWT

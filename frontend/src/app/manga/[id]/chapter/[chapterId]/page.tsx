@@ -8,51 +8,50 @@ import { load } from "@/lib/api/client";
 import { mangaApi } from "@/lib/api/endpoints";
 import { sortChapters } from "@/lib/format";
 
-async function Reader({ params }: { params: Promise<{ slug: string; chapterNumber: string }> }) {
-  const { slug, chapterNumber: rawNumber } = await params;
-  let chapterNumber = rawNumber;
-  try {
-    chapterNumber = decodeURIComponent(rawNumber);
-  } catch {
-    /* already decoded */
-  }
+async function Reader({ params }: { params: Promise<{ id: string; chapterId: string }> }) {
+  const { id: mangaId, chapterId } = await params;
 
-  const [mangaResult, listResult] = await Promise.all([
-    load(() => mangaApi.getBySlug(slug)),
-    load(() => mangaApi.chapters(slug)),
+  const [mangaResult, chapterResult, listResult, navResult] = await Promise.all([
+    load(() => mangaApi.getById(mangaId)),
+    load(() => mangaApi.chapterDetail(chapterId)),
+    load(() => mangaApi.chapters(mangaId)),
+    load(() => mangaApi.chapterNavigation(chapterId)),
   ]);
 
   if (!mangaResult.ok) {
     if (mangaResult.error.kind === "not-found") notFound();
     return <ApiNotice kind={mangaResult.error.kind} message={mangaResult.error.message} feature="The reader" />;
   }
+  if (!chapterResult.ok) {
+    if (chapterResult.error.kind === "not-found") notFound();
+    return <ApiNotice kind={chapterResult.error.kind} message={chapterResult.error.message} feature="The reader" />;
+  }
 
   const manga = mangaResult.data;
-  const rawChapters = listResult.ok ? listResult.data : (manga.chapters ?? []);
-  const ordered = sortChapters(rawChapters, "asc");
-
-  const matched = ordered.find(
-    (c) => c.chapterNumber.toLowerCase() === chapterNumber.toLowerCase() || String(c.id) === chapterNumber,
-  );
-  if (!matched) notFound();
-
-  const detailResult = await load(() => mangaApi.chapterDetail(matched.id));
-  const chapter = detailResult.ok ? detailResult.data : matched;
+  const chapter = chapterResult.data;
+  const ordered = sortChapters(listResult.ok ? listResult.data : (manga.chapters ?? [chapter]), "asc");
 
   const all = ordered.map((c) => ({
     id: c.id,
     chapterNumber: c.chapterNumber,
     title: c.title,
   }));
+  if (!all.some((c) => c.id === chapter.id)) {
+    all.push({ id: chapter.id, chapterNumber: chapter.chapterNumber, title: chapter.title });
+  }
 
   const index = all.findIndex((c) => c.id === chapter.id);
-  const prev = index > 0 ? all[index - 1] : null;
-  const next = index >= 0 && index < all.length - 1 ? all[index + 1] : null;
+  const prev =
+    (navResult.ok ? navResult.data.prevChapter : chapter.prevChapter) ??
+    (index > 0 ? all[index - 1] : null);
+  const next =
+    (navResult.ok ? navResult.data.nextChapter : chapter.nextChapter) ??
+    (index >= 0 && index < all.length - 1 ? all[index + 1] : null);
 
   return (
     <ChapterReader
       key={chapter.id}
-      manga={{ id: manga.id, slug: manga.slug, title: manga.title }}
+      manga={{ id: manga.id, title: manga.title }}
       chapter={chapter}
       chapters={all}
       prev={prev}
@@ -72,7 +71,7 @@ function ReaderSkeleton() {
   );
 }
 
-export default function ChapterPage({ params }: PageProps<"/manga/[slug]/chapter/[chapterNumber]">) {
+export default function ChapterPage({ params }: PageProps<"/manga/[id]/chapter/[chapterId]">) {
   return (
     <Suspense
       fallback={

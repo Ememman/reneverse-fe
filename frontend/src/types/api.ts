@@ -1,5 +1,5 @@
 /**
- * Domain types mirroring the entities/DTOs in `reneverse-be`.
+ * Domain types mirroring `reneverse-be` (live MangaDex UUID IDs + MySQL auth/library).
  * Dates are ISO strings once serialized over JSON.
  */
 
@@ -47,7 +47,7 @@ export interface HealthCheckResult {
 /* ---------------------------------------------------------------- Genres */
 
 export interface Genre {
-  id: number;
+  id: string | number;
   name: string;
   slug: string;
   createdAt?: string;
@@ -67,9 +67,10 @@ export const MANGA_STATUSES: MangaStatus[] = [
 ];
 
 export interface Manga {
-  id: number;
+  /** MangaDex UUID */
+  id: string;
   title: string;
-  slug: string;
+  slug?: string;
   type: MangaType;
   status: MangaStatus;
   author: string | null;
@@ -85,39 +86,58 @@ export interface Manga {
 
 /* -------------------------------------------------------------- Chapters */
 
+export interface ChapterNavItem {
+  /** MangaDex Chapter UUID */
+  id: string;
+  chapterNumber: string;
+  title: string | null;
+}
+
+export interface ChapterNavigation {
+  prevChapter: ChapterNavItem | null;
+  nextChapter: ChapterNavItem | null;
+}
+
 export interface Chapter {
-  id: number;
-  mangaId: number;
+  /** MangaDex Chapter UUID */
+  id: string;
+  /** MangaDex Manga UUID */
+  mangaId: string;
   /** Display label, e.g. "10.5" or "Prologue". */
   chapterNumber: string;
   /** Decimal serialized as string; controls ordering. */
-  sortOrder: string;
+  sortOrder?: string;
   title: string | null;
-  /** Ordered image URLs (may be omitted in list responses). */
+  /** Ordered image URLs (fetched from GET /api/chapters/:id/pages). */
   pages?: string[];
   pageCount: number;
   publishedAt: string | null;
   createdAt: string;
-  updatedAt: string;
+  updatedAt?: string;
   manga?: Manga;
+  prevChapter?: ChapterNavItem | null;
+  nextChapter?: ChapterNavItem | null;
 }
 
 /* ------------------------------------------------------ User library data */
 
 export interface Bookmark {
-  id: number;
+  id: string | number;
   userId: number;
-  mangaId: number;
+  /** MangaDex Manga UUID */
+  mangaId: string;
   createdAt: string;
   manga?: Manga;
 }
 
 /** One row per user + chapter: which chapters were read/completed. */
 export interface ReadingHistory {
-  id: number;
+  id: string | number;
   userId: number;
-  mangaId: number;
-  chapterId: number;
+  /** MangaDex Manga UUID */
+  mangaId: string;
+  /** MangaDex Chapter UUID */
+  chapterId: string;
   isCompleted: boolean;
   lastReadAt: string;
   createdAt: string;
@@ -128,10 +148,12 @@ export interface ReadingHistory {
 
 /** One row per user + manga: the "Continue Reading" resume position. */
 export interface ReadingProgress {
-  id: number;
+  id: string | number;
   userId: number;
-  mangaId: number;
-  chapterId: number;
+  /** MangaDex Manga UUID */
+  mangaId: string;
+  /** MangaDex Chapter UUID */
+  chapterId: string;
   currentPage: number;
   updatedAt: string;
   manga?: Manga;

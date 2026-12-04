@@ -2,6 +2,7 @@ import type {
   AuthResponse,
   Bookmark,
   Chapter,
+  ChapterNavigation,
   Genre,
   HealthCheckResult,
   LoginPayload,
@@ -47,7 +48,7 @@ export const authApi = {
 };
 
 /* ==========================================================================
- * Catalog: Genres, Manga & Chapters
+ * Catalog: Genres, Manga & Chapters (live MangaDex, UUID IDs)
  * ======================================================================== */
 
 export const genresApi = {
@@ -58,12 +59,14 @@ export const genresApi = {
 };
 
 export interface ChapterPagesResult {
-  id: number;
-  mangaId: number;
+  id: string;
+  mangaId: string;
   chapterNumber: string;
   title: string | null;
   pageCount: number;
   pages: string[];
+  prevChapter?: { id: string; chapterNumber: string; title: string | null } | null;
+  nextChapter?: { id: string; chapterNumber: string; title: string | null } | null;
 }
 
 export const mangaApi = {
@@ -86,33 +89,38 @@ export const mangaApi = {
     return normalizeList<Manga>(raw, limit);
   },
 
-  /** `GET /api/manga/:identifier` (slug or numeric id, includes genres + chapters) */
-  getBySlug(slug: string): Promise<Manga> {
-    return apiRequest<Manga>(`/manga/${encodeURIComponent(slug)}`);
+  /** `GET /api/manga/:id` (MangaDex UUID) */
+  getById(id: string): Promise<Manga> {
+    return apiRequest<Manga>(`/manga/${encodeURIComponent(id)}`);
   },
 
-  /** `GET /api/manga/:identifier/chapters` → `{ mangaId, total, chapters }` */
-  async chapters(slug: string): Promise<Chapter[]> {
-    const raw = await apiRequest<unknown>(`/manga/${encodeURIComponent(slug)}/chapters`);
+  /** `GET /api/manga/:id/chapters` (MangaDex UUID) → `{ mangaId, total, chapters }` */
+  async chapters(mangaId: string): Promise<Chapter[]> {
+    const raw = await apiRequest<unknown>(`/manga/${encodeURIComponent(mangaId)}/chapters`);
     if (raw && typeof raw === "object" && Array.isArray((raw as { chapters?: unknown }).chapters)) {
       return (raw as { chapters: Chapter[] }).chapters;
     }
     return normalizeList<Chapter>(raw).data;
   },
 
-  /** `GET /api/chapters/:id` – chapter metadata + prev/next */
-  chapterDetail(chapterId: number): Promise<Chapter> {
-    return apiRequest<Chapter>(`/chapters/${chapterId}`);
+  /** `GET /api/chapters/:id` (MangaDex Chapter UUID) */
+  chapterDetail(chapterId: string): Promise<Chapter> {
+    return apiRequest<Chapter>(`/chapters/${encodeURIComponent(chapterId)}`);
   },
 
-  /** `GET /api/chapters/:id/pages` – protected by JwtAuthGuard */
-  chapterPages(chapterId: number, token: string): Promise<ChapterPagesResult> {
-    return apiRequest<ChapterPagesResult>(`/chapters/${chapterId}/pages`, { token });
+  /** `GET /api/chapters/:id/navigation` (MangaDex Chapter UUID) */
+  chapterNavigation(chapterId: string): Promise<ChapterNavigation> {
+    return apiRequest<ChapterNavigation>(`/chapters/${encodeURIComponent(chapterId)}/navigation`);
+  },
+
+  /** `GET /api/chapters/:id/pages` (JWT + MangaDex Chapter UUID) */
+  chapterPages(chapterId: string, token: string): Promise<ChapterPagesResult> {
+    return apiRequest<ChapterPagesResult>(`/chapters/${encodeURIComponent(chapterId)}/pages`, { token });
   },
 };
 
 /* ==========================================================================
- * User Library: Bookmarks, Progress & History
+ * User Library: Bookmarks, Progress & History (UUID mangaId / chapterId)
  * ======================================================================== */
 
 export const bookmarksApi = {
@@ -121,17 +129,20 @@ export const bookmarksApi = {
     const raw = await apiRequest<unknown>("/bookmarks", { token });
     return normalizeList<Bookmark>(raw).data;
   },
-  /** `POST /api/bookmarks/:mangaId` */
-  async add(token: string, mangaId: number): Promise<Bookmark> {
-    const res = await apiRequest<{ bookmarked: true; bookmark: Bookmark }>(`/bookmarks/${mangaId}`, {
-      method: "POST",
-      token,
-    });
+  /** `POST /api/bookmarks/:mangaId` (UUID) */
+  async add(token: string, mangaId: string): Promise<Bookmark> {
+    const res = await apiRequest<{ bookmarked: true; bookmark: Bookmark }>(
+      `/bookmarks/${encodeURIComponent(mangaId)}`,
+      { method: "POST", token },
+    );
     return res.bookmark;
   },
-  /** `DELETE /api/bookmarks/:mangaId` */
-  remove(token: string, mangaId: number): Promise<unknown> {
-    return apiRequest<unknown>(`/bookmarks/${mangaId}`, { method: "DELETE", token });
+  /** `DELETE /api/bookmarks/:mangaId` (UUID) */
+  remove(token: string, mangaId: string): Promise<unknown> {
+    return apiRequest<unknown>(`/bookmarks/${encodeURIComponent(mangaId)}`, {
+      method: "DELETE",
+      token,
+    });
   },
 };
 
@@ -141,22 +152,22 @@ export const progressApi = {
     const raw = await apiRequest<unknown>("/progress", { token });
     return normalizeList<ReadingProgress>(raw).data;
   },
-  /** `GET /api/progress/:mangaId` → `{ mangaId, progress: ReadingProgress | null }` */
-  async get(token: string, mangaId: number): Promise<ReadingProgress | null> {
-    const res = await apiRequest<{ mangaId: number; progress: ReadingProgress | null } | ReadingProgress | null>(
-      `/progress/${mangaId}`,
+  /** `GET /api/progress/:mangaId` (UUID) → `{ mangaId, progress: ReadingProgress | null }` */
+  async get(token: string, mangaId: string): Promise<ReadingProgress | null> {
+    const res = await apiRequest<{ mangaId: string; progress: ReadingProgress | null } | ReadingProgress | null>(
+      `/progress/${encodeURIComponent(mangaId)}`,
       { token },
     );
     if (res && typeof res === "object" && "progress" in res) return res.progress;
     return res;
   },
   /**
-   * `PUT /api/progress { chapterId, currentPage, isCompleted? }`
+   * `PUT /api/progress { chapterId (UUID), currentPage, isCompleted? }`
    * Atomically updates both `reading_progress` and `reading_history`.
    */
   async save(
     token: string,
-    payload: { chapterId: number; currentPage: number; isCompleted?: boolean },
+    payload: { chapterId: string; currentPage: number; isCompleted?: boolean },
   ): Promise<ReadingProgress> {
     const res = await apiRequest<{ progress: ReadingProgress; history: ReadingHistory }>("/progress", {
       method: "PUT",
@@ -168,8 +179,8 @@ export const progressApi = {
 };
 
 export const historyApi = {
-  /** `GET /api/history?mangaId=` */
-  async list(token: string, mangaId?: number): Promise<ReadingHistory[]> {
+  /** `GET /api/history?mangaId=` (optional UUID) */
+  async list(token: string, mangaId?: string): Promise<ReadingHistory[]> {
     const raw = await apiRequest<unknown>("/history", { token, query: { mangaId } });
     return normalizeList<ReadingHistory>(raw).data;
   },
