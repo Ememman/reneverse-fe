@@ -197,7 +197,7 @@ function HistoryTab() {
               return (
                 <li key={h.id}>
                   <Link href={href} className="flex items-center gap-3 px-4 py-3 transition hover:bg-surface-2">
-                    <Cover src={h.manga?.coverImage} title={h.manga?.title ?? "?"} className="h-14 w-10 shrink-0 rounded-md" sizes="40px" />
+                    <Cover src={h.manga?.coverImage} title={h.manga?.title ?? "?"} resolution={256} className="h-14 w-10 shrink-0 rounded-md" sizes="40px" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-medium">{h.manga?.title ?? `Manga #${h.mangaId}`}</p>
                       <p className="text-xs text-zinc-400">

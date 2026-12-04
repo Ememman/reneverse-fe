@@ -39,6 +39,44 @@ export function resolveImageUrl(url: string | null | undefined): string | null {
   return trimmed;
 }
 
+export type CoverResolution = 256 | 512 | "original";
+
+const MANGADEX_COVER_RE = /^(https?:\/\/uploads\.mangadex\.org\/covers\/[^/]+\/[^/?#]+?)(?:\.(?:256|512)\.jpg)?$/i;
+
+function withMangaDexCoverSize(targetUrl: string, size: 256 | 512): string {
+  const match = targetUrl.match(MANGADEX_COVER_RE);
+  if (!match) return targetUrl;
+  return `${match[1]}.${size}.jpg`;
+}
+
+/**
+ * Resolves a manga cover URL and downscales MangaDex covers to a cleaner
+ * pre-rendered thumbnail size (`.512.jpg` or `.256.jpg`) so browser downscaling
+ * doesn't produce overly sharp/distorted artifacts.
+ */
+export function resolveCoverUrl(
+  url: string | null | undefined,
+  resolution: CoverResolution = 512,
+): string | null {
+  const resolved = resolveImageUrl(url);
+  if (!resolved || resolution === "original") return resolved;
+
+  try {
+    const parsed = new URL(resolved);
+    if (parsed.pathname.endsWith("/mangadex/image")) {
+      const inner = parsed.searchParams.get("url");
+      if (inner) {
+        parsed.searchParams.set("url", withMangaDexCoverSize(inner, resolution));
+        return parsed.toString();
+      }
+    }
+  } catch {
+    /* fall through to direct check */
+  }
+
+  return withMangaDexCoverSize(resolved, resolution);
+}
+
 export type ApiErrorKind =
   | "network" // backend unreachable
   | "unauthorized" // 401 – missing/invalid/revoked JWT
