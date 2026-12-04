@@ -91,6 +91,11 @@ export const mangaApi = {
     return normalizeList<Manga>(raw, limit);
   },
 
+  /** `GET /api/manga/random` – random safe/suggestive MangaDex title */
+  random(): Promise<Manga> {
+    return apiRequest<Manga>("/manga/random");
+  },
+
   /** `GET /api/manga/:id` (MangaDex UUID) */
   getById(id: string): Promise<Manga> {
     return apiRequest<Manga>(`/manga/${encodeURIComponent(id)}`);
@@ -185,6 +190,20 @@ export const historyApi = {
   async list(token: string, mangaId?: string): Promise<ReadingHistory[]> {
     const raw = await apiRequest<unknown>("/history", { token, query: { mangaId } });
     return normalizeList<ReadingHistory>(raw).data;
+  },
+  /** `DELETE /api/history/:chapterId` */
+  remove(token: string, chapterId: string): Promise<{ deleted: boolean }> {
+    return apiRequest<{ deleted: boolean }>(`/history/${encodeURIComponent(chapterId)}`, {
+      method: "DELETE",
+      token,
+    });
+  },
+  /** `DELETE /api/history` */
+  clear(token: string): Promise<{ deletedCount: number }> {
+    return apiRequest<{ deletedCount: number }>("/history", {
+      method: "DELETE",
+      token,
+    });
   },
 };
 

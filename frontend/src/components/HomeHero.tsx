@@ -3,13 +3,38 @@
 import { ArrowRight, Compass, Sparkles } from "@gravity-ui/icons";
 import { motion } from "framer-motion";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { ReneverseLogo } from "@/components/ReneverseLogo";
+import { Spinner } from "@/components/ui";
+import { mangaApi } from "@/lib/api/endpoints";
 import { TYPE_LABELS } from "@/lib/format";
 import { MANGA_TYPES } from "@/types/api";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 export function HomeHero() {
+  const router = useRouter();
+  const [picking, setPicking] = useState(false);
+
+  async function handleSurpriseMe() {
+    if (picking) return;
+    setPicking(true);
+    try {
+      let id: string | undefined;
+      try {
+        const pick = await mangaApi.random();
+        id = pick.id;
+      } catch {
+        const list = await mangaApi.list({ limit: 20 });
+        const randomItem = list.data[Math.floor(Math.random() * list.data.length)];
+        id = randomItem?.id;
+      }
+      if (id) router.push(`/manga/${encodeURIComponent(id)}`);
+    } finally {
+      setPicking(false);
+    }
+  }
   return (
     <motion.section
       initial={{ opacity: 0, y: 18 }}
@@ -64,6 +89,15 @@ export function HomeHero() {
             <Link href="/browse?type=manhwa" className="btn btn-ghost !px-5 !py-3">
               Popular manhwa
             </Link>
+            <button
+              type="button"
+              onClick={handleSurpriseMe}
+              disabled={picking}
+              className="btn btn-ghost cursor-pointer !border-violet-500/40 !bg-violet-500/10 !px-5 !py-3 text-violet-200 hover:!bg-violet-500/20"
+            >
+              {picking ? <Spinner className="h-4 w-4" /> : <Sparkles className="h-4 w-4 text-pink-300" />}
+              Surprise me
+            </button>
           </motion.div>
 
           <motion.div

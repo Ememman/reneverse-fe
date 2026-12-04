@@ -20,17 +20,19 @@ interface UiMessage {
 }
 
 const STARTER_SUGGESTIONS = [
+  "Surprise me!",
   "Recommend action manhwa",
   "Completed fantasy series",
-  "Search Solo Leveling",
   "What genres are available?",
 ];
+
+const CHAT_STORAGE_KEY = "reneverse.kerwin.chat";
 
 const WELCOME_MESSAGE: UiMessage = {
   id: "welcome",
   role: "assistant",
   content:
-    "Hey! I'm Agent Kerwin, your Reneverse reading guide. Ask me for manhwa recommendations, search any title, or explore genres!",
+    "Hey! I'm **Kerwin Noha**, uncle ni Rene, kapatid ni Rovelyn — enjoy reading, guys! Ask me for manhwa recommendations, a *Surprise me* pick, or search any title!",
   suggestions: STARTER_SUGGESTIONS,
 };
 
@@ -66,6 +68,59 @@ async function fallbackChatReply(message: string): Promise<ChatResponse> {
       suggestions: STARTER_SUGGESTIONS,
       poweredBy: "assistant",
     };
+  }
+
+  if (/\b(who\s+(are|made|built|created)|dev|devs|developer|eman|kurt|danica|kerwin|rene|rovelyn)\b/.test(lower)) {
+    return {
+      reply:
+        "I'm **Kerwin Noha**, uncle ni Rene, kapatid ni Rovelyn — your friendly Reneverse guide! Reneverse was built by **Eman, Kurt, and Danica**. Enjoy reading, guys!",
+      recommendations: [],
+      suggestions: STARTER_SUGGESTIONS,
+      poweredBy: "assistant",
+    };
+  }
+
+  if (/\b(surprise|random|pick\s+for\s+me|anything)\b/.test(lower)) {
+    try {
+      const pick = await mangaApi.random();
+      return {
+        reply: `Feeling adventurous? Here's a random pick from **Kerwin Noha** — check out **${pick.title}** below and enjoy reading!`,
+        recommendations: [
+          {
+            id: pick.id,
+            title: pick.title,
+            type: pick.type,
+            status: pick.status,
+            author: pick.author,
+            coverImage: pick.coverImage,
+          },
+        ],
+        suggestions: ["Surprise me!", "Recommend action manhwa", "Completed fantasy series"],
+        poweredBy: "assistant",
+      };
+    } catch {
+      const list = await mangaApi.list({ limit: 12 });
+      const chosen = list.data[Math.floor(Math.random() * list.data.length)];
+      return {
+        reply: chosen
+          ? `Feeling adventurous? Here's a random pick from **Kerwin Noha** — check out **${chosen.title}** below and enjoy reading!`
+          : "Couldn't pull a random pick right now — try asking for *action manhwa*!",
+        recommendations: chosen
+          ? [
+              {
+                id: chosen.id,
+                title: chosen.title,
+                type: chosen.type,
+                status: chosen.status,
+                author: chosen.author,
+                coverImage: chosen.coverImage,
+              },
+            ]
+          : [],
+        suggestions: STARTER_SUGGESTIONS.slice(0, 3),
+        poweredBy: "assistant",
+      };
+    }
   }
 
   if (/\b(genres?|categories|tags)\b/.test(lower) && !/\b(recommend|find|search|show|suggest)\b/.test(lower)) {
@@ -156,8 +211,37 @@ export function AgentKerwinChat() {
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const msgSeqRef = useRef(1);
+  const hydratedRef = useRef(false);
 
   const nextId = (prefix: string) => `${prefix}-${msgSeqRef.current++}`;
+
+  function toggleChat() {
+    if (!hydratedRef.current) {
+      hydratedRef.current = true;
+      try {
+        const raw = window.sessionStorage.getItem(CHAT_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw) as UiMessage[];
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setMessages(parsed);
+            msgSeqRef.current = parsed.length + 1;
+          }
+        }
+      } catch {
+        /* ignore storage errors */
+      }
+    }
+    setOpen((v) => !v);
+  }
+
+  useEffect(() => {
+    if (!hydratedRef.current) return;
+    try {
+      window.sessionStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(messages.slice(-24)));
+    } catch {
+      /* ignore */
+    }
+  }, [messages]);
 
   useEffect(() => {
     if (!open) return;
@@ -260,17 +344,24 @@ export function AgentKerwinChat() {
                 </div>
                 <div>
                   <h2 className="flex items-center gap-1.5 text-sm font-bold text-white">
-                    Agent Kerwin
+                    Kerwin Noha
                     <Sparkles className="h-3.5 w-3.5 text-violet-300" />
                   </h2>
-                  <p className="text-[11px] text-zinc-400">Reneverse AI Reading Guide</p>
+                  <p className="text-[11px] text-zinc-400">Uncle ni Rene · Reading Guide</p>
                 </div>
               </div>
 
               <div className="flex items-center gap-1">
                 <button
                   type="button"
-                  onClick={() => setMessages([WELCOME_MESSAGE])}
+                  onClick={() => {
+                    setMessages([WELCOME_MESSAGE]);
+                    try {
+                      window.sessionStorage.removeItem(CHAT_STORAGE_KEY);
+                    } catch {
+                      /* ignore */
+                    }
+                  }}
                   title="Clear chat"
                   aria-label="Clear chat"
                   className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-zinc-400 transition hover:bg-white/10 hover:text-white"
@@ -429,7 +520,7 @@ export function AgentKerwinChat() {
       {/* Floating launcher button using agent_kerwin.png */}
       <motion.button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={toggleChat}
         whileHover={{ scale: 1.07 }}
         whileTap={{ scale: 0.94 }}
         aria-label={open ? "Close Agent Kerwin chat" : "Chat with Agent Kerwin"}

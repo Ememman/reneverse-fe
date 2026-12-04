@@ -83,6 +83,20 @@ export function Navbar() {
   const { status, user, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  // Press `/` anywhere to focus search
+  useEffect(() => {
+    const onShortcut = (e: KeyboardEvent) => {
+      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag && ["INPUT", "TEXTAREA", "SELECT"].includes(tag)) return;
+      e.preventDefault();
+      searchRef.current?.focus();
+    };
+    window.addEventListener("keydown", onShortcut);
+    return () => window.removeEventListener("keydown", onShortcut);
+  }, []);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -135,7 +149,16 @@ export function Navbar() {
             Search titles
           </label>
           <Magnifier className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
-          <input id="nav-search" name="search" placeholder="Search titles…" className="input !py-2 !pl-9" />
+          <input
+            ref={searchRef}
+            id="nav-search"
+            name="search"
+            placeholder="Search titles…"
+            className="input !py-2 !pl-9 !pr-9"
+          />
+          <kbd className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border border-line bg-surface px-1.5 py-0.5 font-mono text-[10px] text-zinc-500 sm:inline-block">
+            /
+          </kbd>
         </form>
 
         {status === "loading" ? (
