@@ -14,7 +14,7 @@ A modern **Next.js** frontend for discovering and reading manhwa, manga, and man
 ### Prerequisites
 
 - **Node.js** 20+
-- Running `reneverse-be` API server (default `http://localhost:3001/api`)
+- Access to the `reneverse-be` API (default `https://reneverse-be.onrender.com/api`)
 
 ### 1. Configure Environment
 
@@ -25,7 +25,7 @@ cp frontend/.env.example frontend/.env.local
 Set `NEXT_PUBLIC_API_URL` in `frontend/.env.local`:
 
 ```env
-NEXT_PUBLIC_API_URL=http://localhost:3001/api
+NEXT_PUBLIC_API_URL=https://reneverse-be.onrender.com/api
 ```
 
 ### 2. Install & Run
