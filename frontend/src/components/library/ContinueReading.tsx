@@ -83,6 +83,7 @@ export function ContinueReading({ variant = "rail" }: { variant?: "rail" | "list
                   <Cover
                     src={manga?.coverImage}
                     title={manga?.title ?? "Untitled"}
+                    resolution={256}
                     className="h-24 w-[4.5rem] shrink-0 rounded-lg"
                     sizes="72px"
                   />

@@ -33,7 +33,7 @@ async function MangaDetail({ params }: { params: Promise<{ id: string }> }) {
       <section className="relative overflow-hidden rounded-3xl border border-line">
         {/* Blurred backdrop */}
         <div className="absolute inset-0 opacity-30 blur-2xl">
-          <Cover src={manga.coverImage} title={manga.title} className="h-full w-full" sizes="100vw" />
+          <Cover src={manga.coverImage} title={manga.title} resolution={256} className="h-full w-full" sizes="100vw" />
         </div>
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/80 to-background/40" />
 
