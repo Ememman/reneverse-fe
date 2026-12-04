@@ -1,19 +1,29 @@
-import { Suspense } from "react";
-import Skeleton from "react-loading-skeleton";
-import { HealthBadge } from "@/components/HealthBadge";
+import Link from "next/link";
 import { ReneverseLogo } from "@/components/ReneverseLogo";
 
 export function Footer() {
   return (
-    <footer className="mt-12 border-t border-line/80">
-      <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 py-6 text-xs text-zinc-500 sm:flex-row sm:px-6">
-        <div className="flex items-center gap-2">
+    <footer className="mt-16 border-t border-line/80 bg-surface/30">
+      <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 py-7 text-xs text-zinc-400 sm:flex-row sm:px-6">
+        <div className="flex items-center gap-2.5">
           <ReneverseLogo variant="glyph" className="h-6 w-6 shrink-0" />
-          <p>© Reneverse — a manhwa, manga &amp; manhua reader. Built with Next.js + NestJS.</p>
+          <p>
+            © 2026 <span className="font-semibold text-zinc-200">Reneverse</span> · Developed by{" "}
+            <span className="font-medium text-violet-300">Eman, Kurt &amp; Danica</span>
+          </p>
         </div>
-        <Suspense fallback={<Skeleton width={136} height={26} borderRadius={999} />}>
-          <HealthBadge />
-        </Suspense>
+
+        <nav className="flex items-center gap-5 text-zinc-400" aria-label="Footer navigation">
+          <Link href="/" className="transition-colors hover:text-white">
+            Home
+          </Link>
+          <Link href="/browse" className="transition-colors hover:text-white">
+            Browse
+          </Link>
+          <Link href="/library" className="transition-colors hover:text-white">
+            Library
+          </Link>
+        </nav>
       </div>
     </footer>
   );
