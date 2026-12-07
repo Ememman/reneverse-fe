@@ -209,6 +209,28 @@ export interface ChatResponse {
   poweredBy: "ai" | "assistant";
 }
 
+/* ------------------------------------------------------ Ratings & Stats */
+
+export interface MangaRatingSummary {
+  mangaId: string;
+  average: number;
+  count: number;
+}
+
+export interface UserMangaRating extends MangaRatingSummary {
+  score: number | null;
+}
+
+export interface ReaderStats {
+  bookmarksCount: number;
+  chaptersRead: number;
+  chaptersCompleted: number;
+  seriesInProgress: number;
+  currentStreakDays: number;
+  readerRank: string;
+  nextRankAt: number | null;
+}
+
 /* ---------------------------------------------------------------- Errors */
 
 /** Shape produced by `AllExceptionsFilter`. */
