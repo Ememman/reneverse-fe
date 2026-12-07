@@ -4,6 +4,7 @@ import {
   ArrowRightFromSquare,
   Bookmark,
   ChevronDown,
+  ChevronRight,
   Compass,
   House,
   Magnifier,
@@ -15,7 +16,11 @@ import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import Skeleton from "react-loading-skeleton";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { Cover } from "@/components/manga/Cover";
 import { ReneverseLogo } from "@/components/ReneverseLogo";
+import { mangaApi } from "@/lib/api/endpoints";
+import { STATUS_LABELS, TYPE_LABELS } from "@/lib/format";
+import type { Manga } from "@/types/api";
 
 const NAV = [
   { href: "/", label: "Home", icon: House },
@@ -82,7 +87,12 @@ export function Navbar() {
   const router = useRouter();
   const { status, user, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [searchValue, setSearchValue] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchResults, setSearchResults] = useState<Manga[]>([]);
+  const [searching, setSearching] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const searchBoxRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
   // Press `/` anywhere to focus search
@@ -97,6 +107,54 @@ export function Navbar() {
     window.addEventListener("keydown", onShortcut);
     return () => window.removeEventListener("keydown", onShortcut);
   }, []);
+
+  // Close instant search dropdown on outside click or Escape
+  useEffect(() => {
+    if (!searchOpen) return;
+    const onClick = (e: MouseEvent) => {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(e.target as Node)) setSearchOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setSearchOpen(false);
+        searchRef.current?.blur();
+      }
+    };
+    document.addEventListener("mousedown", onClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [searchOpen]);
+
+  // Debounced live search
+  useEffect(() => {
+    const q = searchValue.trim();
+    if (q.length < 2) return;
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      setSearching(true);
+      mangaApi
+        .list({ search: q, limit: 5 })
+        .then((res) => {
+          if (!cancelled) {
+            setSearchResults(res.data);
+            setSearching(false);
+          }
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setSearchResults([]);
+            setSearching(false);
+          }
+        });
+    }, 300);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [searchValue]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -116,7 +174,8 @@ export function Navbar() {
 
   function onSearch(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const q = String(new FormData(e.currentTarget).get("search") ?? "").trim();
+    const q = searchValue.trim();
+    setSearchOpen(false);
     router.push(q ? `/browse?search=${encodeURIComponent(q)}` : "/browse");
   }
 
@@ -144,22 +203,96 @@ export function Navbar() {
           </Suspense>
         </nav>
 
-        <form onSubmit={onSearch} className="relative ml-auto w-full max-w-xs" role="search">
-          <label className="sr-only" htmlFor="nav-search">
-            Search titles
-          </label>
-          <Magnifier className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
-          <input
-            ref={searchRef}
-            id="nav-search"
-            name="search"
-            placeholder="Search titles…"
-            className="input !py-2 !pl-9 !pr-9"
-          />
-          <kbd className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border border-line bg-surface px-1.5 py-0.5 font-mono text-[10px] text-zinc-500 sm:inline-block">
-            /
-          </kbd>
-        </form>
+        <div ref={searchBoxRef} className="relative ml-auto w-full max-w-xs">
+          <form onSubmit={onSearch} role="search">
+            <label className="sr-only" htmlFor="nav-search">
+              Search titles
+            </label>
+            <Magnifier className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+            <input
+              ref={searchRef}
+              id="nav-search"
+              name="search"
+              autoComplete="off"
+              value={searchValue}
+              onFocus={() => setSearchOpen(true)}
+              onChange={(e) => {
+                setSearchValue(e.target.value);
+                setSearchOpen(true);
+              }}
+              placeholder="Search titles…"
+              className="input !py-2 !pl-9 !pr-9"
+            />
+            <kbd className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border border-line bg-surface px-1.5 py-0.5 font-mono text-[10px] text-zinc-500 sm:inline-block">
+              /
+            </kbd>
+          </form>
+
+          <AnimatePresence>
+            {searchOpen && searchValue.trim().length >= 2 ? (
+              <motion.div
+                initial={{ opacity: 0, y: -6, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -6, scale: 0.98 }}
+                transition={{ duration: 0.15 }}
+                className="absolute left-0 right-0 z-50 mt-2 overflow-hidden rounded-xl border border-line/90 bg-[#141420]/95 p-1.5 shadow-2xl shadow-black/70 backdrop-blur-xl"
+              >
+                {searching ? (
+                  <div className="space-y-2 p-2">
+                    {[0, 1, 2].map((i) => (
+                      <div key={i} className="flex items-center gap-2.5">
+                        <Skeleton width={32} height={44} borderRadius={6} />
+                        <div className="flex-1 space-y-1">
+                          <Skeleton width="75%" height={12} />
+                          <Skeleton width="45%" height={10} />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : searchResults.length === 0 ? (
+                  <p className="px-3 py-4 text-center text-xs text-zinc-400">
+                    No instant matches for “{searchValue.trim()}”.
+                  </p>
+                ) : (
+                  <div className="space-y-0.5">
+                    {searchResults.map((item) => (
+                      <Link
+                        key={item.id}
+                        href={`/manga/${encodeURIComponent(item.id)}`}
+                        onClick={() => setSearchOpen(false)}
+                        className="group flex items-center gap-2.5 rounded-lg p-1.5 transition hover:bg-white/8"
+                      >
+                        <Cover
+                          src={item.coverImage}
+                          title={item.title}
+                          resolution={256}
+                          sizes="32px"
+                          className="h-11 w-8 shrink-0 rounded"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-xs font-semibold text-zinc-100 group-hover:text-violet-300">
+                            {item.title}
+                          </p>
+                          <p className="truncate text-[10px] text-zinc-500">
+                            {TYPE_LABELS[item.type] ?? item.type} · {STATUS_LABELS[item.status] ?? item.status}
+                          </p>
+                        </div>
+                        <ChevronRight className="h-3.5 w-3.5 shrink-0 text-zinc-600 group-hover:text-violet-300" />
+                      </Link>
+                    ))}
+                    <Link
+                      href={`/browse?search=${encodeURIComponent(searchValue.trim())}`}
+                      onClick={() => setSearchOpen(false)}
+                      className="mt-1 block rounded-lg border-t border-line/70 px-3 py-2 text-center text-xs font-medium text-violet-300 transition hover:bg-white/5"
+                    >
+                      View all results for “{searchValue.trim()}” →
+                    </Link>
+                  </div>
+                )}
+              </motion.div>
+            ) : null}
+          </AnimatePresence>
+        </div>
 
         {status === "loading" ? (
           <div className="w-24 shrink-0">

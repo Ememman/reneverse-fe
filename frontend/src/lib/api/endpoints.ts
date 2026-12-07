@@ -10,11 +10,14 @@ import type {
   LoginPayload,
   Manga,
   MangaQuery,
+  MangaRatingSummary,
   Paginated,
+  ReaderStats,
   ReadingHistory,
   ReadingProgress,
   RegisterPayload,
   User,
+  UserMangaRating,
 } from "@/types/api";
 import { apiRequest, normalizeList } from "./client";
 
@@ -89,6 +92,18 @@ export const mangaApi = {
       },
     });
     return normalizeList<Manga>(raw, limit);
+  },
+
+  /** `GET /api/manga/trending` – top followed MangaDex series */
+  async trending(limit = 10): Promise<Manga[]> {
+    const raw = await apiRequest<unknown>("/manga/trending", { query: { limit } });
+    return normalizeList<Manga>(raw, limit).data;
+  },
+
+  /** `GET /api/manga/:id/related` – similar genre recommendations */
+  async related(mangaId: string, limit = 6): Promise<Manga[]> {
+    const raw = await apiRequest<unknown>(`/manga/${encodeURIComponent(mangaId)}/related`, { query: { limit } });
+    return normalizeList<Manga>(raw, limit).data;
   },
 
   /** `GET /api/manga/random` – random safe/suggestive MangaDex title */
@@ -204,6 +219,39 @@ export const historyApi = {
       method: "DELETE",
       token,
     });
+  },
+};
+
+/* ==========================================================================
+ * Ratings & Reader Stats
+ * ======================================================================== */
+
+export const ratingsApi = {
+  summary(mangaId: string): Promise<MangaRatingSummary> {
+    return apiRequest<MangaRatingSummary>(`/ratings/${encodeURIComponent(mangaId)}`);
+  },
+  mine(token: string, mangaId: string): Promise<{ mangaId: string; score: number | null }> {
+    return apiRequest<{ mangaId: string; score: number | null }>(`/ratings/${encodeURIComponent(mangaId)}/me`, { token });
+  },
+  rate(token: string, mangaId: string, score: number): Promise<UserMangaRating> {
+    return apiRequest<UserMangaRating>(`/ratings/${encodeURIComponent(mangaId)}`, {
+      method: "PUT",
+      token,
+      body: { score },
+    });
+  },
+  remove(token: string, mangaId: string): Promise<UserMangaRating> {
+    return apiRequest<UserMangaRating>(`/ratings/${encodeURIComponent(mangaId)}`, {
+      method: "DELETE",
+      token,
+    });
+  },
+};
+
+export const statsApi = {
+  /** `GET /api/users/stats` – bookmarks, chapters read, streak, and reader rank */
+  mine(token: string): Promise<ReaderStats> {
+    return apiRequest<ReaderStats>("/users/stats", { token });
   },
 };
 
