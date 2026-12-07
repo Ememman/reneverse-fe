@@ -4,6 +4,7 @@ import { ArrowRightFromSquare, Calendar, Person, Shield } from "@gravity-ui/icon
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { ReaderStatsCard } from "@/components/auth/ReaderStatsCard";
 import { RequireAuth } from "@/components/auth/RequireAuth";
 import { FadeIn } from "@/components/Motion";
 import { Spinner } from "@/components/ui";
@@ -43,6 +44,8 @@ export function ProfileView() {
               </span>
             </div>
           </div>
+
+          <ReaderStatsCard />
 
           <dl className="card divide-y divide-line text-sm">
             <Row icon={<Person className="h-4 w-4" />} label="User ID" value={`#${user.id}`} />

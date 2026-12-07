@@ -2,12 +2,35 @@ import { ArrowRight } from "@gravity-ui/icons";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import Skeleton from "react-loading-skeleton";
 import { HomeHero } from "@/components/HomeHero";
 import { ContinueReading } from "@/components/library/ContinueReading";
 import { MangaGrid, MangaGridSkeleton } from "@/components/manga/MangaCard";
+import { TrendingCarousel } from "@/components/manga/TrendingCarousel";
 import { ApiNotice, EmptyState, SectionHeading } from "@/components/ui";
 import { load } from "@/lib/api/client";
 import { genresApi, mangaApi } from "@/lib/api/endpoints";
+
+async function TrendingSection() {
+  await connection();
+  const trending = await load(() => mangaApi.trending(10));
+  if (trending.ok && trending.data.length > 0) {
+    return <TrendingCarousel items={trending.data} />;
+  }
+  // Fallback if backend hasn't deployed /api/manga/trending yet
+  const fallback = await load(() => mangaApi.list({ limit: 10 }));
+  if (!fallback.ok || fallback.data.data.length === 0) return null;
+  return <TrendingCarousel items={fallback.data.data} />;
+}
+
+function TrendingSkeleton() {
+  return (
+    <div className="space-y-4">
+      <Skeleton width={220} height={28} />
+      <Skeleton height={270} borderRadius={24} />
+    </div>
+  );
+}
 
 async function LatestSection() {
   await connection();
@@ -70,6 +93,10 @@ export default function HomePage() {
       <HomeHero />
 
       <ContinueReading />
+
+      <Suspense fallback={<TrendingSkeleton />}>
+        <TrendingSection />
+      </Suspense>
 
       <section>
         <SectionHeading

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, ArrowUp, BookOpen, Sliders, TriangleExclamation } from "@gravity-ui/icons";
+import { ArrowLeft, ArrowRight, ArrowUp, BookOpen, LayoutRows, Moon, Sliders, Square, Sun, TriangleExclamation } from "@gravity-ui/icons";
 import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -29,6 +29,14 @@ interface Props {
 }
 
 type ReaderWidth = "compact" | "standard" | "wide";
+type ReadingMode = "webtoon" | "paged";
+type DimLevel = 100 | 85 | 70;
+
+const DIM_CLASSES: Record<DimLevel, string> = {
+  100: "brightness-100",
+  85: "brightness-[0.85]",
+  70: "brightness-[0.7]",
+};
 
 const WIDTH_CLASSES: Record<ReaderWidth, string> = {
   compact: "max-w-xl",
@@ -89,6 +97,8 @@ export function ChapterReader({ manga, chapter, chapters, prev, next }: Props) {
   const [showTopBtn, setShowTopBtn] = useState(false);
   const [syncNote, setSyncNote] = useState<string | null>(null);
   const width = useSyncExternalStore(subscribeWidth, getWidthSnapshot, getWidthServerSnapshot);
+  const [mode, setMode] = useState<ReadingMode>("webtoon");
+  const [dim, setDim] = useState<DimLevel>(100);
   const [failedPages, setFailedPages] = useState<Record<number, number>>({});
   const [pagesState, setPagesState] = useState<{
     chapterId: string;
@@ -220,6 +230,22 @@ export function ChapterReader({ manga, chapter, chapters, prev, next }: Props) {
   const onKey = useEffectEvent((e: KeyboardEvent) => {
     const target = e.target as HTMLElement | null;
     if (target && ["INPUT", "SELECT", "TEXTAREA"].includes(target.tagName)) return;
+    if (mode === "paged" && pages.length > 0) {
+      if (e.key === "ArrowLeft") {
+        if (currentPage > 1) setCurrentPage((p) => p - 1);
+        else if (prev) router.push(chapterHref(manga.id, prev));
+      }
+      if (e.key === "ArrowRight") {
+        if (currentPage < pages.length) {
+          const nextPage = currentPage + 1;
+          setCurrentPage(nextPage);
+          if (nextPage >= pages.length) setCompleted(true);
+        } else if (next) {
+          router.push(chapterHref(manga.id, next));
+        }
+      }
+      return;
+    }
     if (e.key === "ArrowLeft" && prev) router.push(chapterHref(manga.id, prev));
     if (e.key === "ArrowRight" && next) router.push(chapterHref(manga.id, next));
   });
@@ -254,15 +280,35 @@ export function ChapterReader({ manga, chapter, chapters, prev, next }: Props) {
           className="w-full max-w-xs"
         />
         {position === "top" ? (
-          <SelectDropdown
-            ariaLabel="Reader width"
-            value={width}
-            options={WIDTH_OPTIONS}
-            icon={<Sliders className="h-4 w-4" />}
-            onChange={updateWidth}
-            align="right"
-            className="hidden w-36 sm:block"
-          />
+          <>
+            <SelectDropdown
+              ariaLabel="Reader width"
+              value={width}
+              options={WIDTH_OPTIONS}
+              icon={<Sliders className="h-4 w-4" />}
+              onChange={updateWidth}
+              align="right"
+              className="hidden w-36 sm:block"
+            />
+            <button
+              type="button"
+              onClick={() => setMode((m) => (m === "webtoon" ? "paged" : "webtoon"))}
+              title={mode === "webtoon" ? "Switch to Paged mode" : "Switch to Webtoon scroll"}
+              aria-label={mode === "webtoon" ? "Switch to Paged mode" : "Switch to Webtoon scroll"}
+              className="btn btn-ghost hidden cursor-pointer !px-2.5 !py-2 sm:inline-flex"
+            >
+              {mode === "webtoon" ? <LayoutRows className="h-4 w-4" /> : <Square className="h-4 w-4" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => setDim((d) => (d === 100 ? 85 : d === 85 ? 70 : 100))}
+              title={`Brightness: ${dim}%`}
+              aria-label={`Reader brightness ${dim}%`}
+              className="btn btn-ghost hidden cursor-pointer !px-2.5 !py-2 sm:inline-flex"
+            >
+              {dim === 100 ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4 text-violet-300" />}
+            </button>
+          </>
         ) : null}
       </div>
 
@@ -339,8 +385,45 @@ export function ChapterReader({ manga, chapter, chapters, prev, next }: Props) {
           <ApiNotice kind={pagesError.kind} message={pagesError.message} feature="Chapter pages" />
         ) : pages.length === 0 ? (
           <p className="card px-6 py-16 text-center text-sm text-zinc-400">This chapter has no pages yet.</p>
+        ) : mode === "paged" ? (
+          <div className="space-y-4">
+            <div className="relative overflow-hidden rounded-xl bg-surface">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={resolveImageUrl(pages[currentPage - 1]) ?? pages[currentPage - 1]}
+                alt={`${chapterLabel(chapter.chapterNumber)} page ${currentPage}`}
+                className={`mx-auto block max-h-[85vh] w-auto select-none object-contain transition ${DIM_CLASSES[dim]}`}
+                draggable={false}
+              />
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                disabled={currentPage <= 1}
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                className="btn btn-ghost cursor-pointer"
+              >
+                <ArrowLeft className="h-4 w-4" /> Prev page
+              </button>
+              <span className="text-xs font-medium text-zinc-400">
+                Page {currentPage} of {pages.length}
+              </span>
+              <button
+                type="button"
+                disabled={currentPage >= pages.length}
+                onClick={() => {
+                  const nextP = Math.min(pages.length, currentPage + 1);
+                  setCurrentPage(nextP);
+                  if (nextP >= pages.length) setCompleted(true);
+                }}
+                className="btn btn-primary cursor-pointer"
+              >
+                Next page <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
         ) : (
-          <div className="flex flex-col" onClick={() => setShowBars((v) => !v)}>
+          <div className={`flex flex-col transition ${DIM_CLASSES[dim]}`} onClick={() => setShowBars((v) => !v)}>
             {pages.map((src, i) => {
               const retries = failedPages[i] ?? 0;
               const isFailed = retries < 0;

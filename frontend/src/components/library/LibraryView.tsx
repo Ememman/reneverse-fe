@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import Skeleton from "react-loading-skeleton";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { ReaderStatsCard } from "@/components/auth/ReaderStatsCard";
 import { RequireAuth } from "@/components/auth/RequireAuth";
 import { ContinueReading } from "@/components/library/ContinueReading";
 import { Cover } from "@/components/manga/Cover";
@@ -35,6 +36,8 @@ export function LibraryView() {
           <h1 className="text-3xl font-black tracking-tight">My Library</h1>
           <p className="mt-1 text-sm text-zinc-400">Your bookmarks, in-progress series, and reading history.</p>
         </div>
+
+        <ReaderStatsCard />
 
         <div role="tablist" className="flex gap-1 overflow-x-auto rounded-xl border border-line bg-surface p-1">
           {TABS.map((t) => {

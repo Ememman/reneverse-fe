@@ -6,8 +6,11 @@ import Skeleton from "react-loading-skeleton";
 import { BookmarkButton } from "@/components/manga/BookmarkButton";
 import { ChapterList, ReadActions } from "@/components/manga/ChapterList";
 import { Cover } from "@/components/manga/Cover";
+import { MangaGrid } from "@/components/manga/MangaCard";
+import { ShareButton } from "@/components/manga/ShareButton";
+import { StarRating } from "@/components/manga/StarRating";
 import { FadeIn } from "@/components/Motion";
-import { ApiNotice } from "@/components/ui";
+import { ApiNotice, SectionHeading } from "@/components/ui";
 import { load } from "@/lib/api/client";
 import { mangaApi } from "@/lib/api/endpoints";
 import { STATUS_LABELS, STATUS_STYLES, TYPE_LABELS } from "@/lib/format";
@@ -91,9 +94,14 @@ async function MangaDetail({ params }: { params: Promise<{ id: string }> }) {
               </p>
             ) : null}
 
-            <div className="mt-6 flex flex-wrap items-start gap-3">
+            <div className="mt-4">
+              <StarRating mangaId={manga.id} />
+            </div>
+
+            <div className="mt-5 flex flex-wrap items-start gap-3">
               <ReadActions mangaId={manga.id} chapters={chapters} />
               <BookmarkButton mangaId={manga.id} />
+              <ShareButton title={manga.title} />
             </div>
           </div>
         </div>
@@ -104,7 +112,23 @@ async function MangaDetail({ params }: { params: Promise<{ id: string }> }) {
       ) : (
         <ChapterList mangaId={manga.id} chapters={chapters} />
       )}
+
+      <Suspense fallback={null}>
+        <RelatedSection mangaId={manga.id} />
+      </Suspense>
     </FadeIn>
+  );
+}
+
+async function RelatedSection({ mangaId }: { mangaId: string }) {
+  const related = await load(() => mangaApi.related(mangaId, 6));
+  if (!related.ok || related.data.length === 0) return null;
+
+  return (
+    <section className="pt-4">
+      <SectionHeading title="You Might Also Like" subtitle="Similar series readers are enjoying." />
+      <MangaGrid items={related.data} />
+    </section>
   );
 }
 
