@@ -45,7 +45,6 @@ export function ChapterComments({ chapterId, mangaId }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState("");
   const [revealedSpoilers, setRevealedSpoilers] = useState<Record<string, boolean>>({});
-  const [live, setLive] = useState(false);
 
   const queryKey = `${chapterId}:${sort}`;
   const loading = fetchedKey !== queryKey;
@@ -77,10 +76,7 @@ export function ChapterComments({ chapterId, mangaId }: Props) {
 
     const joinRoom = () => {
       socket.emit("join:chapter", { chapterId });
-      setLive(true);
     };
-
-    const handleDisconnect = () => setLive(false);
 
     const handleCreated = (incoming: ChapterComment) => {
       if (incoming.chapterId !== chapterId) return;
@@ -183,7 +179,6 @@ export function ChapterComments({ chapterId, mangaId }: Props) {
     };
 
     socket.on("connect", joinRoom);
-    socket.on("disconnect", handleDisconnect);
     socket.on("chapter:comment:created", handleCreated);
     socket.on("chapter:comment:updated", handleUpdated);
     socket.on("chapter:comment:deleted", handleDeleted);
@@ -196,7 +191,6 @@ export function ChapterComments({ chapterId, mangaId }: Props) {
     return () => {
       socket.emit("leave:chapter", { chapterId });
       socket.off("connect", joinRoom);
-      socket.off("disconnect", handleDisconnect);
       socket.off("chapter:comment:created", handleCreated);
       socket.off("chapter:comment:updated", handleUpdated);
       socket.off("chapter:comment:deleted", handleDeleted);
@@ -505,12 +499,6 @@ export function ChapterComments({ chapterId, mangaId }: Props) {
           <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-semibold text-zinc-300">
             {totalCount}
           </span>
-          {live ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-300 ring-1 ring-emerald-500/30">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              Live
-            </span>
-          ) : null}
         </div>
 
         <div className="flex gap-1 rounded-lg border border-line bg-surface-2 p-0.5 text-xs">

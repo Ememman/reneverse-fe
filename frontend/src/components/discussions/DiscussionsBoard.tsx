@@ -66,7 +66,6 @@ export function DiscussionsBoard({ mangaId, mangaTitle, mangaCover, compact = fa
   const [newCategory, setNewCategory] = useState<DiscussionCategory>("general");
   const [tagsInput, setTagsInput] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [live, setLive] = useState(false);
 
   const loadThreads = useCallback(async () => {
     setLoading(true);
@@ -101,10 +100,7 @@ export function DiscussionsBoard({ mangaId, mangaTitle, mangaCover, compact = fa
 
     const joinRoom = () => {
       socket.emit("join:discussions");
-      setLive(true);
     };
-
-    const handleDisconnect = () => setLive(false);
 
     const handleCreated = (incoming: DiscussionThread) => {
       if (mangaId && incoming.mangaId !== mangaId) return;
@@ -157,7 +153,6 @@ export function DiscussionsBoard({ mangaId, mangaTitle, mangaCover, compact = fa
     };
 
     socket.on("connect", joinRoom);
-    socket.on("disconnect", handleDisconnect);
     socket.on("discussion:created", handleCreated);
     socket.on("discussion:deleted", handleDeleted);
     socket.on("discussion:reacted", handleReacted);
@@ -171,7 +166,6 @@ export function DiscussionsBoard({ mangaId, mangaTitle, mangaCover, compact = fa
     return () => {
       socket.emit("leave:discussions");
       socket.off("connect", joinRoom);
-      socket.off("disconnect", handleDisconnect);
       socket.off("discussion:created", handleCreated);
       socket.off("discussion:deleted", handleDeleted);
       socket.off("discussion:reacted", handleReacted);
@@ -247,17 +241,9 @@ export function DiscussionsBoard({ mangaId, mangaTitle, mangaCover, compact = fa
     <section className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2.5">
-            <h2 className={compact ? "text-xl font-bold" : "text-3xl font-black tracking-tight"}>
-              {mangaId ? "Series Discussions" : "Community Discussions"}
-            </h2>
-            {live ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-300 ring-1 ring-emerald-500/30">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                Live
-              </span>
-            ) : null}
-          </div>
+          <h2 className={compact ? "text-xl font-bold" : "text-3xl font-black tracking-tight"}>
+            {mangaId ? "Series Discussions" : "Community Discussions"}
+          </h2>
           <p className="mt-0.5 text-sm text-zinc-400">
             {mangaId
               ? `Theories, reviews, and conversations about ${mangaTitle ?? "this series"}.`
