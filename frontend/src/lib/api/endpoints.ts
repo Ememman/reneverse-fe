@@ -60,6 +60,11 @@ export const authApi = {
   me(token: string): Promise<User> {
     return apiRequest<User>("/auth/me", { token });
   },
+
+  /** `PATCH /api/auth/me` – updates the authenticated user's profile. */
+  updateProfile(token: string, payload: { avatarUrl?: string | null }): Promise<User> {
+    return apiRequest<User>("/auth/me", { method: "PATCH", token, body: payload });
+  },
 };
 
 /* ==========================================================================
