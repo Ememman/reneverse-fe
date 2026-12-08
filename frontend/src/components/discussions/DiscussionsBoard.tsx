@@ -18,6 +18,7 @@ import { EmptyState, Spinner } from "@/components/ui";
 import { isApiError } from "@/lib/api/client";
 import { discussionsApi } from "@/lib/api/endpoints";
 import { timeAgo } from "@/lib/format";
+import { getRealtimeSocket } from "@/lib/realtime/socket";
 import {
   DISCUSSION_CATEGORIES,
   type DiscussionCategory,
@@ -65,6 +66,7 @@ export function DiscussionsBoard({ mangaId, mangaTitle, mangaCover, compact = fa
   const [newCategory, setNewCategory] = useState<DiscussionCategory>("general");
   const [tagsInput, setTagsInput] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [live, setLive] = useState(false);
 
   const loadThreads = useCallback(async () => {
     setLoading(true);
@@ -93,6 +95,91 @@ export function DiscussionsBoard({ mangaId, mangaTitle, mangaCover, compact = fa
     return () => window.clearTimeout(timer);
   }, [loadThreads, search]);
 
+  // Real-time WebSocket subscription for the discussions board
+  useEffect(() => {
+    const socket = getRealtimeSocket();
+
+    const joinRoom = () => {
+      socket.emit("join:discussions");
+      setLive(true);
+    };
+
+    const handleDisconnect = () => setLive(false);
+
+    const handleCreated = (incoming: DiscussionThread) => {
+      if (mangaId && incoming.mangaId !== mangaId) return;
+      if (category !== "all" && incoming.category !== category) return;
+      if (activeTag && !incoming.tags.includes(activeTag)) return;
+      const needle = search.trim().toLowerCase();
+      if (needle) {
+        const haystacks = [incoming.title, incoming.body, incoming.mangaTitle ?? "", ...incoming.tags];
+        if (!haystacks.some((h) => h.toLowerCase().includes(needle))) return;
+      }
+
+      setThreads((prev) => (prev.some((t) => t.id === incoming.id) ? prev : [incoming, ...prev]));
+    };
+
+    const handleDeleted = (payload: { id: string }) => {
+      setThreads((prev) => prev.filter((t) => t.id !== payload.id));
+    };
+
+    const handleReacted = (payload: {
+      id: string;
+      likes: string[];
+      likesCount: number;
+      reactions: Record<string, string[]>;
+    }) => {
+      setThreads((prev) =>
+        prev.map((t) =>
+          t.id === payload.id
+            ? { ...t, likes: payload.likes, likesCount: payload.likesCount, reactions: payload.reactions }
+            : t,
+        ),
+      );
+    };
+
+    const handleReplyCreated = (payload: { threadId: string; lastActivityAt?: string }) => {
+      setThreads((prev) =>
+        prev.map((t) =>
+          t.id === payload.threadId
+            ? { ...t, replyCount: t.replyCount + 1, lastActivityAt: payload.lastActivityAt ?? t.lastActivityAt }
+            : t,
+        ),
+      );
+    };
+
+    const handleReplyDeleted = (payload: { threadId: string }) => {
+      setThreads((prev) =>
+        prev.map((t) =>
+          t.id === payload.threadId ? { ...t, replyCount: Math.max(0, t.replyCount - 1) } : t,
+        ),
+      );
+    };
+
+    socket.on("connect", joinRoom);
+    socket.on("disconnect", handleDisconnect);
+    socket.on("discussion:created", handleCreated);
+    socket.on("discussion:deleted", handleDeleted);
+    socket.on("discussion:reacted", handleReacted);
+    socket.on("discussion:reply:created", handleReplyCreated);
+    socket.on("discussion:reply:deleted", handleReplyDeleted);
+
+    if (socket.connected) {
+      queueMicrotask(joinRoom);
+    }
+
+    return () => {
+      socket.emit("leave:discussions");
+      socket.off("connect", joinRoom);
+      socket.off("disconnect", handleDisconnect);
+      socket.off("discussion:created", handleCreated);
+      socket.off("discussion:deleted", handleDeleted);
+      socket.off("discussion:reacted", handleReacted);
+      socket.off("discussion:reply:created", handleReplyCreated);
+      socket.off("discussion:reply:deleted", handleReplyDeleted);
+    };
+  }, [mangaId, category, activeTag, search]);
+
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     if (!token || !title.trim() || !body.trim() || submitting) return;
@@ -113,7 +200,7 @@ export function DiscussionsBoard({ mangaId, mangaTitle, mangaCover, compact = fa
         mangaTitle,
         mangaCover,
       });
-      setThreads((prev) => [created, ...prev]);
+      setThreads((prev) => (prev.some((t) => t.id === created.id) ? prev : [created, ...prev]));
       setTitle("");
       setBody("");
       setTagsInput("");
@@ -160,9 +247,17 @@ export function DiscussionsBoard({ mangaId, mangaTitle, mangaCover, compact = fa
     <section className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className={compact ? "text-xl font-bold" : "text-3xl font-black tracking-tight"}>
-            {mangaId ? "Series Discussions" : "Community Discussions"}
-          </h2>
+          <div className="flex items-center gap-2.5">
+            <h2 className={compact ? "text-xl font-bold" : "text-3xl font-black tracking-tight"}>
+              {mangaId ? "Series Discussions" : "Community Discussions"}
+            </h2>
+            {live ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-300 ring-1 ring-emerald-500/30">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                Live
+              </span>
+            ) : null}
+          </div>
           <p className="mt-0.5 text-sm text-zinc-400">
             {mangaId
               ? `Theories, reviews, and conversations about ${mangaTitle ?? "this series"}.`

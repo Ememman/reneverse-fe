@@ -15,6 +15,7 @@ import { Spinner } from "@/components/ui";
 import { isApiError } from "@/lib/api/client";
 import { chapterCommentsApi } from "@/lib/api/endpoints";
 import { timeAgo } from "@/lib/format";
+import { getRealtimeSocket } from "@/lib/realtime/socket";
 import type { ChapterComment } from "@/types/api";
 
 interface Props {
@@ -44,6 +45,7 @@ export function ChapterComments({ chapterId, mangaId }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState("");
   const [revealedSpoilers, setRevealedSpoilers] = useState<Record<string, boolean>>({});
+  const [live, setLive] = useState(false);
 
   const queryKey = `${chapterId}:${sort}`;
   const loading = fetchedKey !== queryKey;
@@ -69,6 +71,139 @@ export function ChapterComments({ chapterId, mangaId }: Props) {
     };
   }, [chapterId, sort, queryKey]);
 
+  // Real-time WebSocket subscription for chapter comments & replies
+  useEffect(() => {
+    const socket = getRealtimeSocket();
+
+    const joinRoom = () => {
+      socket.emit("join:chapter", { chapterId });
+      setLive(true);
+    };
+
+    const handleDisconnect = () => setLive(false);
+
+    const handleCreated = (incoming: ChapterComment) => {
+      if (incoming.chapterId !== chapterId) return;
+
+      if (incoming.parentId) {
+        let added = false;
+        setComments((prev) =>
+          prev.map((c) => {
+            if (c.id !== incoming.parentId) return c;
+            const existing = c.replies ?? [];
+            if (existing.some((r) => r.id === incoming.id)) return c;
+            added = true;
+            return { ...c, replies: [...existing, incoming] };
+          }),
+        );
+        if (added) setTotalCount((n) => n + 1);
+        return;
+      }
+
+      let added = false;
+      setComments((prev) => {
+        if (prev.some((c) => c.id === incoming.id)) return prev;
+        added = true;
+        const normalized = { ...incoming, replies: incoming.replies ?? [] };
+        return sort === "oldest" ? [...prev, normalized] : [normalized, ...prev];
+      });
+      if (added) setTotalCount((n) => n + 1);
+    };
+
+    const handleUpdated = (updated: ChapterComment) => {
+      if (updated.chapterId !== chapterId) return;
+      setComments((prev) =>
+        prev.map((c) => {
+          if (c.id === updated.id) {
+            return { ...c, content: updated.content, isSpoiler: updated.isSpoiler, updatedAt: updated.updatedAt };
+          }
+          return {
+            ...c,
+            replies: c.replies?.map((r) =>
+              r.id === updated.id
+                ? { ...r, content: updated.content, isSpoiler: updated.isSpoiler, updatedAt: updated.updatedAt }
+                : r,
+            ),
+          };
+        }),
+      );
+    };
+
+    const handleDeleted = (payload: { id: string; chapterId: string; parentId: string | null }) => {
+      if (payload.chapterId !== chapterId) return;
+      let removedCount = 0;
+
+      if (payload.parentId) {
+        setComments((prev) =>
+          prev.map((c) => {
+            if (c.id !== payload.parentId) return c;
+            const existing = c.replies ?? [];
+            if (!existing.some((r) => r.id === payload.id)) return c;
+            removedCount = 1;
+            return { ...c, replies: existing.filter((r) => r.id !== payload.id) };
+          }),
+        );
+      } else {
+        setComments((prev) => {
+          const target = prev.find((c) => c.id === payload.id);
+          if (!target) return prev;
+          removedCount = 1 + (target.replies?.length ?? 0);
+          return prev.filter((c) => c.id !== payload.id);
+        });
+      }
+
+      if (removedCount > 0) {
+        setTotalCount((n) => Math.max(0, n - removedCount));
+      }
+    };
+
+    const handleReacted = (payload: {
+      id: string;
+      chapterId: string;
+      likes: string[];
+      likesCount: number;
+      reactions: Record<string, string[]>;
+    }) => {
+      if (payload.chapterId !== chapterId) return;
+      setComments((prev) =>
+        prev.map((c) => {
+          if (c.id === payload.id) {
+            return { ...c, likes: payload.likes, likesCount: payload.likesCount, reactions: payload.reactions };
+          }
+          return {
+            ...c,
+            replies: c.replies?.map((r) =>
+              r.id === payload.id
+                ? { ...r, likes: payload.likes, likesCount: payload.likesCount, reactions: payload.reactions }
+                : r,
+            ),
+          };
+        }),
+      );
+    };
+
+    socket.on("connect", joinRoom);
+    socket.on("disconnect", handleDisconnect);
+    socket.on("chapter:comment:created", handleCreated);
+    socket.on("chapter:comment:updated", handleUpdated);
+    socket.on("chapter:comment:deleted", handleDeleted);
+    socket.on("chapter:comment:reacted", handleReacted);
+
+    if (socket.connected) {
+      queueMicrotask(joinRoom);
+    }
+
+    return () => {
+      socket.emit("leave:chapter", { chapterId });
+      socket.off("connect", joinRoom);
+      socket.off("disconnect", handleDisconnect);
+      socket.off("chapter:comment:created", handleCreated);
+      socket.off("chapter:comment:updated", handleUpdated);
+      socket.off("chapter:comment:deleted", handleDeleted);
+      socket.off("chapter:comment:reacted", handleReacted);
+    };
+  }, [chapterId, sort]);
+
   async function handlePost(e: React.FormEvent) {
     e.preventDefault();
     if (!token || !draft.trim() || submitting) return;
@@ -80,8 +215,11 @@ export function ChapterComments({ chapterId, mangaId }: Props) {
         content: draft.trim(),
         isSpoiler,
       });
-      setComments((prev) => [created, ...prev]);
-      setTotalCount((n) => n + 1);
+      setComments((prev) => {
+        if (prev.some((c) => c.id === created.id)) return prev;
+        setTotalCount((n) => n + 1);
+        return sort === "oldest" ? [...prev, created] : [created, ...prev];
+      });
       setDraft("");
       setIsSpoiler(false);
     } catch (err) {
@@ -104,9 +242,14 @@ export function ChapterComments({ chapterId, mangaId }: Props) {
         isSpoiler: replySpoiler,
       });
       setComments((prev) =>
-        prev.map((c) => (c.id === parentId ? { ...c, replies: [...(c.replies ?? []), created] } : c)),
+        prev.map((c) => {
+          if (c.id !== parentId) return c;
+          const existing = c.replies ?? [];
+          if (existing.some((r) => r.id === created.id)) return c;
+          setTotalCount((n) => n + 1);
+          return { ...c, replies: [...existing, created] };
+        }),
       );
-      setTotalCount((n) => n + 1);
       setReplyTo(null);
       setReplyDraft("");
       setReplySpoiler(false);
@@ -362,6 +505,12 @@ export function ChapterComments({ chapterId, mangaId }: Props) {
           <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-semibold text-zinc-300">
             {totalCount}
           </span>
+          {live ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-300 ring-1 ring-emerald-500/30">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              Live
+            </span>
+          ) : null}
         </div>
 
         <div className="flex gap-1 rounded-lg border border-line bg-surface-2 p-0.5 text-xs">
