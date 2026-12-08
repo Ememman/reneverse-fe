@@ -313,9 +313,18 @@ export function Navbar() {
               aria-haspopup="menu"
               aria-expanded={menuOpen}
             >
-              <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-violet-500 to-pink-500 text-xs font-bold uppercase text-white">
-                {user.username.slice(0, 1)}
-              </span>
+              {user.avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={user.avatarUrl}
+                  alt={`${user.username} avatar`}
+                  className="h-7 w-7 rounded-lg object-cover ring-1 ring-white/10"
+                />
+              ) : (
+                <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-violet-500 to-pink-500 text-xs font-bold uppercase text-white">
+                  {user.username.slice(0, 1)}
+                </span>
+              )}
               <span className="hidden max-w-28 truncate sm:inline">{user.username}</span>
               <ChevronDown
                 className={`h-3.5 w-3.5 text-zinc-400 transition-transform duration-200 ${menuOpen ? "rotate-180 text-violet-300" : ""}`}
