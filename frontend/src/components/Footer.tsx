@@ -9,7 +9,7 @@ export function Footer() {
           <ReneverseLogo variant="glyph" className="h-6 w-6 shrink-0" />
           <p>
             © 2026 <span className="font-semibold text-zinc-200">Reneverse</span> · Developed by{" "}
-            <span className="font-medium text-violet-300">Eman, Kurt &amp; Danica</span>
+            <span className="font-medium text-violet-300">Emman, Kurt &amp; Danica</span>
           </p>
         </div>
 
@@ -19,6 +19,9 @@ export function Footer() {
           </Link>
           <Link href="/browse" className="transition-colors hover:text-white">
             Browse
+          </Link>
+          <Link href="/discussions" className="transition-colors hover:text-white">
+            Discussions
           </Link>
           <Link href="/library" className="transition-colors hover:text-white">
             Library

@@ -5,6 +5,7 @@ import {
   Bookmark,
   ChevronDown,
   ChevronRight,
+  Comments,
   Compass,
   House,
   Magnifier,
@@ -25,6 +26,7 @@ import type { Manga } from "@/types/api";
 const NAV = [
   { href: "/", label: "Home", icon: House },
   { href: "/browse", label: "Browse", icon: Compass },
+  { href: "/discussions", label: "Discussions", icon: Comments },
   { href: "/library", label: "Library", icon: Bookmark },
 ];
 

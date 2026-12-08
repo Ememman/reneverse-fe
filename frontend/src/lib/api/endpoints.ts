@@ -2,9 +2,16 @@ import type {
   AuthResponse,
   Bookmark,
   Chapter,
+  ChapterComment,
+  ChapterFavorite,
   ChapterNavigation,
   ChatHistoryItem,
   ChatResponse,
+  DiscussionCategory,
+  DiscussionDetail,
+  DiscussionReply,
+  DiscussionSort,
+  DiscussionThread,
   Genre,
   HealthCheckResult,
   LoginPayload,
@@ -12,10 +19,12 @@ import type {
   MangaQuery,
   MangaRatingSummary,
   Paginated,
+  PaginatedChapterComments,
   ReaderStats,
   ReadingHistory,
   ReadingProgress,
   RegisterPayload,
+  Tag,
   User,
   UserMangaRating,
 } from "@/types/api";
@@ -63,6 +72,13 @@ export const genresApi = {
   },
 };
 
+export const tagsApi = {
+  /** `GET /api/tags?group=` */
+  list(group?: string): Promise<Tag[]> {
+    return apiRequest<unknown>("/tags", { query: { group } }).then((raw) => normalizeList<Tag>(raw).data);
+  },
+};
+
 export interface ChapterPagesResult {
   id: string;
   mangaId: string;
@@ -85,8 +101,10 @@ export const mangaApi = {
       query: {
         search: query.search,
         genre: query.genre,
+        tags: query.tags,
         status: query.status,
         type: query.type,
+        sort: query.sort,
         page: query.page,
         limit,
       },
@@ -256,7 +274,163 @@ export const statsApi = {
 };
 
 /* ==========================================================================
- * Chat Agent (Agent Kerwin)
+ * Chapter Favorites, Chapter Comments & Discussions
+ * ======================================================================== */
+
+export const chapterFavoritesApi = {
+  async list(token: string, mangaId?: string): Promise<ChapterFavorite[]> {
+    const raw = await apiRequest<unknown>("/chapter-favorites", {
+      token,
+      query: { mangaId, limit: 100 },
+    });
+    return normalizeList<ChapterFavorite>(raw, 100).data;
+  },
+  async add(
+    token: string,
+    chapterId: string,
+    meta?: {
+      mangaId?: string;
+      mangaTitle?: string;
+      mangaCover?: string | null;
+      chapterNumber?: string;
+      chapterTitle?: string | null;
+    },
+  ): Promise<ChapterFavorite> {
+    const res = await apiRequest<{ favorited: true; favorite: ChapterFavorite }>(
+      `/chapter-favorites/${encodeURIComponent(chapterId)}`,
+      { method: "POST", token, body: meta },
+    );
+    return res.favorite;
+  },
+  remove(token: string, chapterId: string): Promise<{ favorited: false; message: string }> {
+    return apiRequest<{ favorited: false; message: string }>(
+      `/chapter-favorites/${encodeURIComponent(chapterId)}`,
+      { method: "DELETE", token },
+    );
+  },
+};
+
+export const chapterCommentsApi = {
+  list(
+    chapterId: string,
+    query: { sort?: "newest" | "oldest" | "top"; page?: number; limit?: number } = {},
+  ): Promise<PaginatedChapterComments> {
+    return apiRequest<PaginatedChapterComments>(`/chapters/${encodeURIComponent(chapterId)}/comments`, {
+      query,
+    });
+  },
+  create(
+    token: string,
+    chapterId: string,
+    payload: { mangaId: string; content: string; parentId?: string; isSpoiler?: boolean },
+  ): Promise<ChapterComment> {
+    return apiRequest<ChapterComment>(`/chapters/${encodeURIComponent(chapterId)}/comments`, {
+      method: "POST",
+      token,
+      body: payload,
+    });
+  },
+  update(
+    token: string,
+    commentId: string,
+    payload: { content?: string; isSpoiler?: boolean },
+  ): Promise<ChapterComment> {
+    return apiRequest<ChapterComment>(`/chapters/comments/${encodeURIComponent(commentId)}`, {
+      method: "PATCH",
+      token,
+      body: payload,
+    });
+  },
+  remove(token: string, commentId: string): Promise<{ deleted: true; id: string }> {
+    return apiRequest<{ deleted: true; id: string }>(`/chapters/comments/${encodeURIComponent(commentId)}`, {
+      method: "DELETE",
+      token,
+    });
+  },
+  toggleLike(
+    token: string,
+    commentId: string,
+  ): Promise<{ id: string; liked: boolean; likesCount: number; likes: string[] }> {
+    return apiRequest<{ id: string; liked: boolean; likesCount: number; likes: string[] }>(
+      `/chapters/comments/${encodeURIComponent(commentId)}/like`,
+      { method: "POST", token },
+    );
+  },
+};
+
+export const discussionsApi = {
+  list(
+    query: {
+      mangaId?: string;
+      category?: DiscussionCategory;
+      tag?: string;
+      search?: string;
+      sort?: DiscussionSort;
+      page?: number;
+      limit?: number;
+    } = {},
+  ): Promise<Paginated<DiscussionThread>> {
+    return apiRequest<Paginated<DiscussionThread>>("/discussions", { query });
+  },
+  getById(id: string): Promise<DiscussionDetail> {
+    return apiRequest<DiscussionDetail>(`/discussions/${encodeURIComponent(id)}`);
+  },
+  create(
+    token: string,
+    payload: {
+      title: string;
+      body: string;
+      category?: DiscussionCategory;
+      tags?: string[];
+      mangaId?: string;
+      mangaTitle?: string;
+      mangaCover?: string | null;
+    },
+  ): Promise<DiscussionThread> {
+    return apiRequest<DiscussionThread>("/discussions", { method: "POST", token, body: payload });
+  },
+  remove(token: string, id: string): Promise<{ deleted: true; id: string }> {
+    return apiRequest<{ deleted: true; id: string }>(`/discussions/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+      token,
+    });
+  },
+  toggleLike(
+    token: string,
+    id: string,
+  ): Promise<{ id: string; liked: boolean; likesCount: number; likes: string[] }> {
+    return apiRequest<{ id: string; liked: boolean; likesCount: number; likes: string[] }>(
+      `/discussions/${encodeURIComponent(id)}/like`,
+      { method: "POST", token },
+    );
+  },
+  addReply(token: string, id: string, content: string): Promise<DiscussionReply> {
+    return apiRequest<DiscussionReply>(`/discussions/${encodeURIComponent(id)}/replies`, {
+      method: "POST",
+      token,
+      body: { content },
+    });
+  },
+  removeReply(token: string, id: string, replyId: string): Promise<{ deleted: true; id: string }> {
+    return apiRequest<{ deleted: true; id: string }>(
+      `/discussions/${encodeURIComponent(id)}/replies/${encodeURIComponent(replyId)}`,
+      { method: "DELETE", token },
+    );
+  },
+  toggleReplyLike(
+    token: string,
+    id: string,
+    replyId: string,
+  ): Promise<{ id: string; liked: boolean; likesCount: number; likes: string[] }> {
+    return apiRequest<{ id: string; liked: boolean; likesCount: number; likes: string[] }>(
+      `/discussions/${encodeURIComponent(id)}/replies/${encodeURIComponent(replyId)}/like`,
+      { method: "POST", token },
+    );
+  },
+};
+
+/* ==========================================================================
+ * Reading Guide (Kerwin Noha)
  * ======================================================================== */
 
 export const chatApi = {

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import Skeleton from "react-loading-skeleton";
+import { DiscussionsBoard } from "@/components/discussions/DiscussionsBoard";
 import { BookmarkButton } from "@/components/manga/BookmarkButton";
 import { ChapterList, ReadActions } from "@/components/manga/ChapterList";
 import { Cover } from "@/components/manga/Cover";
@@ -74,19 +75,43 @@ async function MangaDetail({ params }: { params: Promise<{ id: string }> }) {
               ) : null}
             </dl>
 
-            {manga.genres?.length ? (
-              <div className="mt-4 flex flex-wrap gap-2">
-                {manga.genres.map((g) => (
-                  <Link
-                    key={g.id}
-                    href={`/browse?genre=${g.slug}`}
-                    className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium transition hover:border-violet-400/60"
-                  >
-                    {g.name}
-                  </Link>
-                ))}
-              </div>
-            ) : null}
+            {(() => {
+              const allTags = manga.tags?.length ? manga.tags : (manga.genres ?? []);
+              if (!allTags.length) return null;
+              const genreTags = allTags.filter((g) => !g.group || g.group === "genre");
+              const extraTags = allTags.filter((g) => g.group && g.group !== "genre");
+              return (
+                <div className="mt-4 space-y-2">
+                  {genreTags.length > 0 ? (
+                    <div className="flex flex-wrap gap-2">
+                      {genreTags.map((g) => (
+                        <Link
+                          key={g.id}
+                          href={`/browse?genre=${g.slug}`}
+                          className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium transition hover:border-violet-400/60"
+                        >
+                          {g.name}
+                        </Link>
+                      ))}
+                    </div>
+                  ) : null}
+                  {extraTags.length > 0 ? (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Tags:</span>
+                      {extraTags.map((t) => (
+                        <Link
+                          key={t.id}
+                          href={`/browse?tags=${t.slug}`}
+                          className="rounded-full border border-violet-500/25 bg-violet-500/10 px-2.5 py-0.5 text-[11px] font-medium text-violet-200 transition hover:border-violet-400/60 hover:bg-violet-500/20"
+                        >
+                          #{t.name}
+                        </Link>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })()}
 
             {manga.description ? (
               <p className="mt-5 max-w-3xl whitespace-pre-line text-sm leading-relaxed text-zinc-300">
@@ -110,8 +135,20 @@ async function MangaDetail({ params }: { params: Promise<{ id: string }> }) {
       {!chaptersResult.ok && !manga.chapters ? (
         <ApiNotice kind={chaptersResult.error.kind} message={chaptersResult.error.message} feature="The chapter list" />
       ) : (
-        <ChapterList mangaId={manga.id} chapters={chapters} />
+        <ChapterList
+          mangaId={manga.id}
+          mangaTitle={manga.title}
+          mangaCover={manga.coverImage}
+          chapters={chapters}
+        />
       )}
+
+      <DiscussionsBoard
+        mangaId={manga.id}
+        mangaTitle={manga.title}
+        mangaCover={manga.coverImage}
+        compact
+      />
 
       <Suspense fallback={null}>
         <RelatedSection mangaId={manga.id} />

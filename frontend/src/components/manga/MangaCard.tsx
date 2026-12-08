@@ -41,6 +41,18 @@ export function MangaCard({ manga, priority = false }: { manga: Manga; priority?
           <p className="mt-0.5 truncate text-xs text-zinc-500">
             {latest ? chapterLabel(latest.chapterNumber) : manga.author ?? "Unknown author"}
           </p>
+          {(manga.tags ?? manga.genres)?.length ? (
+            <div className="mt-1.5 flex flex-wrap gap-1">
+              {(manga.tags ?? manga.genres ?? []).slice(0, 2).map((tag) => (
+                <span
+                  key={tag.id}
+                  className="rounded bg-white/5 px-1.5 py-0.5 text-[10px] font-medium text-zinc-400 ring-1 ring-white/8"
+                >
+                  {tag.name}
+                </span>
+              ))}
+            </div>
+          ) : null}
         </div>
       </Link>
     </motion.div>

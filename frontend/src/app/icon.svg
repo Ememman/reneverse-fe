@@ -27,11 +27,6 @@
       <stop offset="55%" stop-color="#312E81"/>
       <stop offset="100%" stop-color="#1E1B4B"/>
     </linearGradient>
-    <radialGradient id="rv-spark" cx="35%" cy="30%" r="70%">
-      <stop offset="0%" stop-color="#FFFFFF"/>
-      <stop offset="45%" stop-color="#67E8F9"/>
-      <stop offset="100%" stop-color="#8B5CF6"/>
-    </radialGradient>
     <filter id="rv-shadow" x="-25%" y="-25%" width="150%" height="155%">
       <feDropShadow dx="0" dy="4.5" stdDeviation="4" flood-color="#020617" flood-opacity="0.5"/>
     </filter>
@@ -53,6 +48,4 @@
     </g>
     <path d="M 24.4 76.5 V 19.5 H 51 C 60.8 19.5 68 24.4 70.6 31.8" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.85"/>
   </g>
-  <path d="M 80 12.5 C 81.2 18 84 20.8 89.5 22 C 84 23.2 81.2 26 80 31.5 C 78.8 26 76 23.2 70.5 22 C 76 20.8 78.8 18 80 12.5 Z" fill="url(#rv-spark)"/>
-  <circle cx="79.2" cy="21" r="1.6" fill="#FFFFFF" fill-opacity="0.9"/>
 </svg>
