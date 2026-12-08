@@ -12,7 +12,8 @@ import { ApiNotice, Spinner } from "@/components/ui";
 import { ApiError, isApiError } from "@/lib/api/client";
 import { discussionsApi } from "@/lib/api/endpoints";
 import { timeAgo } from "@/lib/format";
-import type { DiscussionDetail } from "@/types/api";
+import { getRealtimeSocket } from "@/lib/realtime/socket";
+import type { DiscussionDetail, DiscussionReply } from "@/types/api";
 
 export function DiscussionDetailView({ threadId }: { threadId: string }) {
   const router = useRouter();
@@ -24,6 +25,7 @@ export function DiscussionDetailView({ threadId }: { threadId: string }) {
   const [replyDraft, setReplyDraft] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [live, setLive] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -45,6 +47,107 @@ export function DiscussionDetailView({ threadId }: { threadId: string }) {
       cancelled = true;
     };
   }, [threadId]);
+
+  // Real-time WebSocket subscription for this discussion thread & its replies
+  useEffect(() => {
+    const socket = getRealtimeSocket();
+
+    const joinRoom = () => {
+      socket.emit("join:discussion", { threadId });
+      setLive(true);
+    };
+
+    const handleDisconnect = () => setLive(false);
+
+    const handleReplyCreated = (payload: { threadId: string; reply: DiscussionReply; lastActivityAt?: string }) => {
+      if (payload.threadId !== threadId) return;
+      setThread((prev) => {
+        if (!prev) return prev;
+        if (prev.replies.some((r) => r.id === payload.reply.id)) return prev;
+        return {
+          ...prev,
+          replyCount: prev.replyCount + 1,
+          lastActivityAt: payload.lastActivityAt ?? prev.lastActivityAt,
+          replies: [...prev.replies, payload.reply],
+        };
+      });
+    };
+
+    const handleReplyDeleted = (payload: { threadId: string; id: string }) => {
+      if (payload.threadId !== threadId) return;
+      setThread((prev) => {
+        if (!prev) return prev;
+        if (!prev.replies.some((r) => r.id === payload.id)) return prev;
+        return {
+          ...prev,
+          replyCount: Math.max(0, prev.replyCount - 1),
+          replies: prev.replies.filter((r) => r.id !== payload.id),
+        };
+      });
+    };
+
+    const handleReplyReacted = (payload: {
+      threadId: string;
+      id: string;
+      likes: string[];
+      likesCount: number;
+      reactions: Record<string, string[]>;
+    }) => {
+      if (payload.threadId !== threadId) return;
+      setThread((prev) =>
+        prev
+          ? {
+              ...prev,
+              replies: prev.replies.map((r) =>
+                r.id === payload.id
+                  ? { ...r, likes: payload.likes, likesCount: payload.likesCount, reactions: payload.reactions }
+                  : r,
+              ),
+            }
+          : prev,
+      );
+    };
+
+    const handleThreadReacted = (payload: {
+      id: string;
+      likes: string[];
+      likesCount: number;
+      reactions: Record<string, string[]>;
+    }) => {
+      if (payload.id !== threadId) return;
+      setThread((prev) =>
+        prev ? { ...prev, likes: payload.likes, likesCount: payload.likesCount, reactions: payload.reactions } : prev,
+      );
+    };
+
+    const handleThreadDeleted = (payload: { id: string }) => {
+      if (payload.id !== threadId) return;
+      router.push("/discussions");
+    };
+
+    socket.on("connect", joinRoom);
+    socket.on("disconnect", handleDisconnect);
+    socket.on("discussion:reply:created", handleReplyCreated);
+    socket.on("discussion:reply:deleted", handleReplyDeleted);
+    socket.on("discussion:reply:reacted", handleReplyReacted);
+    socket.on("discussion:reacted", handleThreadReacted);
+    socket.on("discussion:deleted", handleThreadDeleted);
+
+    if (socket.connected) {
+      queueMicrotask(joinRoom);
+    }
+
+    return () => {
+      socket.emit("leave:discussion", { threadId });
+      socket.off("connect", joinRoom);
+      socket.off("disconnect", handleDisconnect);
+      socket.off("discussion:reply:created", handleReplyCreated);
+      socket.off("discussion:reply:deleted", handleReplyDeleted);
+      socket.off("discussion:reply:reacted", handleReplyReacted);
+      socket.off("discussion:reacted", handleThreadReacted);
+      socket.off("discussion:deleted", handleThreadDeleted);
+    };
+  }, [threadId, router]);
 
   const loading = fetchedId !== threadId;
 
@@ -78,15 +181,15 @@ export function DiscussionDetailView({ threadId }: { threadId: string }) {
     setActionError(null);
     try {
       const reply = await discussionsApi.addReply(token, thread.id, replyDraft.trim());
-      setThread((prev) =>
-        prev
-          ? {
-              ...prev,
-              replyCount: prev.replyCount + 1,
-              replies: [...prev.replies, reply],
-            }
-          : prev,
-      );
+      setThread((prev) => {
+        if (!prev) return prev;
+        if (prev.replies.some((r) => r.id === reply.id)) return prev;
+        return {
+          ...prev,
+          replyCount: prev.replyCount + 1,
+          replies: [...prev.replies, reply],
+        };
+      });
       setReplyDraft("");
     } catch (err) {
       if (isApiError(err) && err.kind === "unauthorized") clearSession();
@@ -246,7 +349,15 @@ export function DiscussionDetailView({ threadId }: { threadId: string }) {
 
       {/* Replies */}
       <section className="card space-y-5 p-6">
-        <h2 className="text-lg font-bold">Replies ({thread.replies.length})</h2>
+        <div className="flex items-center gap-2.5">
+          <h2 className="text-lg font-bold">Replies ({thread.replies.length})</h2>
+          {live ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-300 ring-1 ring-emerald-500/30">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              Live
+            </span>
+          ) : null}
+        </div>
 
         {status === "authenticated" ? (
           <form onSubmit={handleAddReply} className="space-y-3">
