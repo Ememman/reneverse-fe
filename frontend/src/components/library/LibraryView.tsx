@@ -13,15 +13,16 @@ import { Cover } from "@/components/manga/Cover";
 import { MangaCard, MangaGridSkeleton } from "@/components/manga/MangaCard";
 import { FadeIn } from "@/components/Motion";
 import { ApiNotice, EmptyState } from "@/components/ui";
-import { bookmarksApi, historyApi } from "@/lib/api/endpoints";
+import { bookmarksApi, chapterFavoritesApi, historyApi } from "@/lib/api/endpoints";
 import { chapterLabel, timeAgo } from "@/lib/format";
 import { useAuthedQuery } from "@/lib/hooks/useAuthedQuery";
 import type { ReadingHistory } from "@/types/api";
 
-type Tab = "bookmarks" | "continue" | "history";
+type Tab = "bookmarks" | "favorites" | "continue" | "history";
 
 const TABS: { id: Tab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: "bookmarks", label: "Bookmarks", icon: Bookmark },
+  { id: "favorites", label: "Favorite Chapters", icon: Heart },
   { id: "continue", label: "Continue Reading", icon: Play },
   { id: "history", label: "History", icon: Clock },
 ];
@@ -34,7 +35,7 @@ export function LibraryView() {
       <FadeIn className="space-y-6">
         <div>
           <h1 className="text-3xl font-black tracking-tight">My Library</h1>
-          <p className="mt-1 text-sm text-zinc-400">Your bookmarks, in-progress series, and reading history.</p>
+          <p className="mt-1 text-sm text-zinc-400">Your bookmarks, favorite chapters, in-progress series, and reading history.</p>
         </div>
 
         <ReaderStatsCard />
@@ -78,6 +79,8 @@ export function LibraryView() {
           >
             {tab === "bookmarks" ? (
               <BookmarksTab />
+            ) : tab === "favorites" ? (
+              <FavoriteChaptersTab />
             ) : tab === "continue" ? (
               <ContinueReading variant="list" />
             ) : (
@@ -143,6 +146,100 @@ function BookmarksTab() {
           </div>
         ) : null,
       )}
+    </div>
+  );
+}
+
+function FavoriteChaptersTab() {
+  const { token } = useAuth();
+  const { data, error, loading, reload } = useAuthedQuery("chapter-favorites:all", (authToken) =>
+    chapterFavoritesApi.list(authToken),
+  );
+  const [removingId, setRemovingId] = useState<string | null>(null);
+
+  async function handleRemove(chapterId: string) {
+    if (!token || removingId) return;
+    setRemovingId(chapterId);
+    try {
+      await chapterFavoritesApi.remove(token, chapterId);
+      reload();
+    } finally {
+      setRemovingId(null);
+    }
+  }
+
+  if (loading && !data) {
+    return (
+      <div className="space-y-3">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="card flex items-center gap-3 p-3.5">
+            <Skeleton width={40} height={56} borderRadius={8} />
+            <div className="flex-1 space-y-1.5">
+              <Skeleton width="45%" height={15} />
+              <Skeleton width="30%" height={12} />
+            </div>
+            <Skeleton width={70} height={14} />
+          </div>
+        ))}
+      </div>
+    );
+  }
+  if (error) return <ApiNotice kind={error.kind} message={error.message} feature="Favorite chapters" />;
+  if (!data?.length) {
+    return (
+      <EmptyState
+        icon={<Heart className="h-6 w-6" />}
+        title="No favorite chapters yet"
+        description="Tap the heart icon on any chapter in the reader or chapter list to save your favorite moments here."
+        action={
+          <Link href="/browse" className="btn btn-primary mt-2">
+            Explore series
+          </Link>
+        }
+      />
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      <p className="text-xs text-zinc-400">
+        {data.length} favorite chapter{data.length === 1 ? "" : "s"}
+      </p>
+      <ul className="card divide-y divide-line">
+        {data.map((fav) => (
+          <li key={fav.id} className="flex items-center gap-2 pr-3 transition hover:bg-surface-2">
+            <Link
+              href={`/manga/${encodeURIComponent(fav.mangaId)}/chapter/${encodeURIComponent(fav.chapterId)}`}
+              className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3"
+            >
+              <Cover
+                src={fav.manga.coverImage}
+                title={fav.manga.title}
+                resolution={256}
+                className="h-14 w-10 shrink-0 rounded-md"
+                sizes="40px"
+              />
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-semibold text-zinc-100">{fav.manga.title}</p>
+                <p className="truncate text-xs text-zinc-400">
+                  {chapterLabel(fav.chapter.chapterNumber)}
+                  {fav.chapter.title ? ` — ${fav.chapter.title}` : ""}
+                </p>
+              </div>
+              <span className="shrink-0 text-xs text-zinc-500">Saved {timeAgo(fav.createdAt)}</span>
+            </Link>
+            <button
+              type="button"
+              onClick={() => handleRemove(fav.chapterId)}
+              disabled={removingId === fav.chapterId}
+              aria-label="Remove chapter from favorites"
+              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-zinc-500 transition hover:bg-rose-500/15 hover:text-rose-300 disabled:opacity-40"
+            >
+              <TrashBin className="h-3.5 w-3.5" />
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

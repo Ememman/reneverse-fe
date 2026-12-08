@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Browse" };
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
-const SORTS: NonNullable<MangaQuery["sort"]>[] = ["latest", "newest", "title"];
+const SORTS: NonNullable<MangaQuery["sort"]>[] = ["latest", "popular", "newest", "title"];
 const PAGE_SIZE = 24;
 
 function first(v: string | string[] | undefined): string | undefined {
@@ -32,6 +32,7 @@ function parseQuery(sp: SearchParams): MangaQuery {
     type: MANGA_TYPES.includes(type as MangaType) ? (type as MangaType) : undefined,
     status: MANGA_STATUSES.includes(status as MangaStatus) ? (status as MangaStatus) : undefined,
     genre: first(sp.genre) || undefined,
+    tags: first(sp.tags) || undefined,
     sort: SORTS.includes(sort as NonNullable<MangaQuery["sort"]>) ? (sort as MangaQuery["sort"]) : "latest",
     page: Number.isInteger(page) && page > 0 ? page : 1,
     limit: PAGE_SIZE,
@@ -41,7 +42,7 @@ function parseQuery(sp: SearchParams): MangaQuery {
 function hrefWith(query: MangaQuery, patch: Partial<MangaQuery>): string {
   const merged = { ...query, ...patch };
   const params = new URLSearchParams();
-  for (const key of ["search", "type", "status", "genre", "sort", "page"] as const) {
+  for (const key of ["search", "type", "status", "genre", "tags", "sort", "page"] as const) {
     const value = merged[key];
     if (value !== undefined && value !== "" && !(key === "page" && value === 1) && !(key === "sort" && value === "latest"))
       params.set(key, String(value));
@@ -136,7 +137,7 @@ export default function BrowsePage({ searchParams }: PageProps<"/browse">) {
     <div className="space-y-6">
       <FadeIn>
         <h1 className="text-3xl font-black tracking-tight">Browse</h1>
-        <p className="mt-1 text-sm text-zinc-400">Filter the library by type, status, and genre.</p>
+        <p className="mt-1 text-sm text-zinc-400">Filter the catalog by type, status, genre, and tags.</p>
       </FadeIn>
       <Suspense fallback={<FiltersSkeleton />}>
         <FiltersSection searchParams={searchParams} />

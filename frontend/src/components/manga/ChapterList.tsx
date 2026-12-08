@@ -1,11 +1,12 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Check, Magnifier, Play } from "@gravity-ui/icons";
+import { ArrowDown, ArrowUp, Check, Heart, HeartFill, Magnifier, Play } from "@gravity-ui/icons";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { ChapterFavoriteButton } from "@/components/reader/ChapterFavoriteButton";
 import { ApiError } from "@/lib/api/client";
-import { historyApi, progressApi } from "@/lib/api/endpoints";
+import { chapterFavoritesApi, historyApi, progressApi } from "@/lib/api/endpoints";
 import { chapterLabel, formatDate, sortChapters } from "@/lib/format";
 import { useAuthedQuery } from "@/lib/hooks/useAuthedQuery";
 import type { Chapter } from "@/types/api";
@@ -53,12 +54,27 @@ export function ReadActions({ mangaId, chapters }: { mangaId: string; chapters: 
   );
 }
 
-/** Chapter list with read / completed markers from `reading_history`. */
-export function ChapterList({ mangaId, chapters }: { mangaId: string; chapters: Chapter[] }) {
+/** Chapter list with read / completed markers and favorite chapter toggles. */
+export function ChapterList({
+  mangaId,
+  mangaTitle = "",
+  mangaCover = null,
+  chapters,
+}: {
+  mangaId: string;
+  mangaTitle?: string;
+  mangaCover?: string | null;
+  chapters: Chapter[];
+}) {
   const { status } = useAuth();
   const [order, setOrder] = useState<"desc" | "asc">("desc");
   const [filter, setFilter] = useState("");
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
   const { data: history } = useAuthedQuery(`history:${mangaId}`, (token) => historyApi.list(token, mangaId));
+  const { data: favorites, reload: reloadFavorites } = useAuthedQuery(
+    `chapter-favorites:${mangaId}`,
+    (token) => chapterFavoritesApi.list(token, mangaId),
+  );
 
   const readMap = useMemo(() => {
     const map = new Map<string, boolean>();
@@ -66,13 +82,21 @@ export function ChapterList({ mangaId, chapters }: { mangaId: string; chapters: 
     return map;
   }, [history, mangaId]);
 
+  const favoriteIds = useMemo(() => {
+    const set = new Set<string>();
+    for (const f of favorites ?? []) set.add(f.chapterId);
+    return set;
+  }, [favorites]);
+
   const visible = useMemo(() => {
     const q = filter.trim().toLowerCase();
     const sorted = sortChapters(chapters, order);
-    return q
-      ? sorted.filter((c) => c.chapterNumber.toLowerCase().includes(q) || (c.title ?? "").toLowerCase().includes(q))
-      : sorted;
-  }, [chapters, order, filter]);
+    return sorted.filter((c) => {
+      if (favoritesOnly && !favoriteIds.has(c.id)) return false;
+      if (!q) return true;
+      return c.chapterNumber.toLowerCase().includes(q) || (c.title ?? "").toLowerCase().includes(q);
+    });
+  }, [chapters, order, filter, favoritesOnly, favoriteIds]);
 
   const readCount = [...readMap.values()].filter(Boolean).length;
 
@@ -84,9 +108,10 @@ export function ChapterList({ mangaId, chapters }: { mangaId: string; chapters: 
           <p className="text-sm text-zinc-400">
             {chapters.length} chapter{chapters.length === 1 ? "" : "s"}
             {status === "authenticated" && history ? ` · ${readCount} completed` : ""}
+            {status === "authenticated" && favoriteIds.size > 0 ? ` · ${favoriteIds.size} favorited` : ""}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <div className="relative">
             <Magnifier className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
             <input
@@ -97,6 +122,20 @@ export function ChapterList({ mangaId, chapters }: { mangaId: string; chapters: 
               aria-label="Filter chapters"
             />
           </div>
+          {status === "authenticated" ? (
+            <button
+              type="button"
+              onClick={() => setFavoritesOnly((v) => !v)}
+              className={`btn cursor-pointer !py-2 ${
+                favoritesOnly
+                  ? "border border-pink-500/50 bg-pink-500/15 text-pink-200 hover:bg-pink-500/25"
+                  : "btn-ghost"
+              }`}
+            >
+              {favoritesOnly ? <HeartFill className="h-3.5 w-3.5 text-pink-400" /> : <Heart className="h-3.5 w-3.5" />}
+              Favorites
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={() => setOrder((o) => (o === "desc" ? "asc" : "desc"))}
@@ -109,17 +148,19 @@ export function ChapterList({ mangaId, chapters }: { mangaId: string; chapters: 
       </div>
 
       {visible.length === 0 ? (
-        <p className="card px-5 py-8 text-center text-sm text-zinc-400">No chapters found.</p>
+        <p className="card px-5 py-8 text-center text-sm text-zinc-400">
+          {favoritesOnly ? "No favorite chapters in this series yet." : "No chapters found."}
+        </p>
       ) : (
         <ul className="card max-h-[640px] divide-y divide-line overflow-y-auto">
           {visible.map((chapter) => {
             const completed = readMap.get(chapter.id);
             const started = completed !== undefined;
             return (
-              <li key={chapter.id}>
+              <li key={chapter.id} className="flex items-center gap-2 pr-3 transition hover:bg-surface-2">
                 <Link
                   href={chapterHref(mangaId, chapter)}
-                  className={`flex items-center justify-between gap-4 px-5 py-3.5 text-sm transition hover:bg-surface-2 ${
+                  className={`flex min-w-0 flex-1 items-center justify-between gap-4 px-5 py-3.5 text-sm ${
                     completed ? "text-zinc-500" : ""
                   }`}
                 >
@@ -143,6 +184,17 @@ export function ChapterList({ mangaId, chapters }: { mangaId: string; chapters: 
                     <time>{formatDate(chapter.publishedAt ?? chapter.createdAt)}</time>
                   </div>
                 </Link>
+                <ChapterFavoriteButton
+                  chapterId={chapter.id}
+                  mangaId={mangaId}
+                  mangaTitle={mangaTitle}
+                  mangaCover={mangaCover}
+                  chapterNumber={chapter.chapterNumber}
+                  chapterTitle={chapter.title}
+                  variant="icon"
+                  externalFavorited={favoriteIds.has(chapter.id)}
+                  onChanged={() => reloadFavorites()}
+                />
               </li>
             );
           })}

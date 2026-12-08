@@ -50,8 +50,11 @@ export interface Genre {
   id: string | number;
   name: string;
   slug: string;
+  group?: string;
   createdAt?: string;
 }
+
+export type Tag = Genre;
 
 /* ----------------------------------------------------------------- Manga */
 
@@ -81,6 +84,7 @@ export interface Manga {
   createdAt: string;
   updatedAt: string;
   genres?: Genre[];
+  tags?: Tag[];
   chapters?: Chapter[];
 }
 
@@ -128,6 +132,91 @@ export interface Bookmark {
   mangaId: string;
   createdAt: string;
   manga?: Manga;
+}
+
+export interface ChapterFavorite {
+  id: string;
+  userId: string;
+  mangaId: string;
+  chapterId: string;
+  createdAt: string;
+  manga: {
+    id: string;
+    title: string;
+    coverImage: string | null;
+  };
+  chapter: {
+    id: string;
+    chapterNumber: string;
+    title: string | null;
+  };
+}
+
+export interface ChapterComment {
+  id: string;
+  chapterId: string;
+  mangaId: string;
+  userId: string;
+  username: string;
+  content: string;
+  parentId: string | null;
+  likes: string[];
+  likesCount: number;
+  isSpoiler: boolean;
+  createdAt: string;
+  updatedAt: string;
+  replies?: ChapterComment[];
+}
+
+export interface PaginatedChapterComments extends Paginated<ChapterComment> {
+  totalCount: number;
+}
+
+export type DiscussionCategory = "general" | "theory" | "recommendation" | "review" | "question";
+export type DiscussionSort = "latest" | "popular" | "most-replied";
+
+export const DISCUSSION_CATEGORIES: DiscussionCategory[] = [
+  "general",
+  "theory",
+  "recommendation",
+  "review",
+  "question",
+];
+
+export interface DiscussionThread {
+  id: string;
+  title: string;
+  body: string;
+  category: DiscussionCategory;
+  tags: string[];
+  mangaId: string | null;
+  mangaTitle: string | null;
+  mangaCover: string | null;
+  userId: string;
+  username: string;
+  likes: string[];
+  likesCount: number;
+  replyCount: number;
+  isPinned: boolean;
+  lastActivityAt: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DiscussionReply {
+  id: string;
+  threadId: string;
+  userId: string;
+  username: string;
+  content: string;
+  likes: string[];
+  likesCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DiscussionDetail extends DiscussionThread {
+  replies: DiscussionReply[];
 }
 
 /** One row per user + chapter: which chapters were read/completed. */
@@ -179,7 +268,8 @@ export interface MangaQuery {
   type?: MangaType;
   status?: MangaStatus;
   genre?: string;
-  sort?: "latest" | "title" | "newest";
+  tags?: string;
+  sort?: "latest" | "title" | "newest" | "popular";
   page?: number;
   limit?: number;
 }

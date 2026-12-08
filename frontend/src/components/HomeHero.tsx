@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Compass, Sparkles } from "@gravity-ui/icons";
+import { ArrowRight, BookOpen, Compass, Shuffle } from "@gravity-ui/icons";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -53,8 +53,8 @@ export function HomeHero() {
             transition={{ duration: 0.4, delay: 0.08, ease: EASE }}
             className="inline-flex items-center gap-1.5 rounded-full border border-violet-400/25 bg-violet-500/15 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-violet-200"
           >
-            <Sparkles className="h-3.5 w-3.5 text-pink-300" />
-            Your next obsession awaits
+            <BookOpen className="h-3.5 w-3.5 text-violet-300" />
+            Reneverse Library
           </motion.p>
 
           <motion.h1
@@ -95,7 +95,7 @@ export function HomeHero() {
               disabled={picking}
               className="btn btn-ghost cursor-pointer !border-violet-500/40 !bg-violet-500/10 !px-5 !py-3 text-violet-200 hover:!bg-violet-500/20"
             >
-              {picking ? <Spinner className="h-4 w-4" /> : <Sparkles className="h-4 w-4 text-pink-300" />}
+              {picking ? <Spinner className="h-4 w-4" /> : <Shuffle className="h-4 w-4 text-violet-300" />}
               Surprise me
             </button>
           </motion.div>

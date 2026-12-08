@@ -51,7 +51,7 @@ async function Reader({ params }: { params: Promise<{ id: string; chapterId: str
   return (
     <ChapterReader
       key={chapter.id}
-      manga={{ id: manga.id, title: manga.title }}
+      manga={{ id: manga.id, title: manga.title, coverImage: manga.coverImage }}
       chapter={chapter}
       chapters={all}
       prev={prev}

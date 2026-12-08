@@ -111,7 +111,7 @@ export function StarRating({ mangaId }: { mangaId: string }) {
         ) : (
           <span className="text-zinc-500">Be the first to rate</span>
         )}
-        {userScore ? <span className="ml-2 text-violet-300">· Your vote: {userScore}★</span> : null}
+        {userScore ? <span className="ml-2 text-violet-300">· Your vote: {userScore}/5</span> : null}
       </div>
     </div>
   );
