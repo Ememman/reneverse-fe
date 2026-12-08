@@ -9,7 +9,32 @@ export function Footer() {
           <ReneverseLogo variant="glyph" className="h-6 w-6 shrink-0" />
           <p>
             © 2026 <span className="font-semibold text-zinc-200">Reneverse</span> · Developed by{" "}
-            <span className="font-medium text-violet-300">Emman, Kurt &amp; Danica</span>
+            <a
+              href="https://github.com/Ememman"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-violet-300 transition-colors hover:text-violet-200 hover:underline"
+            >
+              Emman
+            </a>
+            ,{" "}
+            <a
+              href="https://github.com/KurtEmprese"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-violet-300 transition-colors hover:text-violet-200 hover:underline"
+            >
+              Kurt
+            </a>{" "}
+            &amp;{" "}
+            <a
+              href="https://github.com/kotaiai"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-violet-300 transition-colors hover:text-violet-200 hover:underline"
+            >
+              Danica
+            </a>
           </p>
         </div>
 

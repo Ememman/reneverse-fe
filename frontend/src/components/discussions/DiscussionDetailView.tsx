@@ -25,7 +25,6 @@ export function DiscussionDetailView({ threadId }: { threadId: string }) {
   const [replyDraft, setReplyDraft] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [live, setLive] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -54,10 +53,7 @@ export function DiscussionDetailView({ threadId }: { threadId: string }) {
 
     const joinRoom = () => {
       socket.emit("join:discussion", { threadId });
-      setLive(true);
     };
-
-    const handleDisconnect = () => setLive(false);
 
     const handleReplyCreated = (payload: { threadId: string; reply: DiscussionReply; lastActivityAt?: string }) => {
       if (payload.threadId !== threadId) return;
@@ -126,7 +122,6 @@ export function DiscussionDetailView({ threadId }: { threadId: string }) {
     };
 
     socket.on("connect", joinRoom);
-    socket.on("disconnect", handleDisconnect);
     socket.on("discussion:reply:created", handleReplyCreated);
     socket.on("discussion:reply:deleted", handleReplyDeleted);
     socket.on("discussion:reply:reacted", handleReplyReacted);
@@ -140,7 +135,6 @@ export function DiscussionDetailView({ threadId }: { threadId: string }) {
     return () => {
       socket.emit("leave:discussion", { threadId });
       socket.off("connect", joinRoom);
-      socket.off("disconnect", handleDisconnect);
       socket.off("discussion:reply:created", handleReplyCreated);
       socket.off("discussion:reply:deleted", handleReplyDeleted);
       socket.off("discussion:reply:reacted", handleReplyReacted);
@@ -349,15 +343,7 @@ export function DiscussionDetailView({ threadId }: { threadId: string }) {
 
       {/* Replies */}
       <section className="card space-y-5 p-6">
-        <div className="flex items-center gap-2.5">
-          <h2 className="text-lg font-bold">Replies ({thread.replies.length})</h2>
-          {live ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-300 ring-1 ring-emerald-500/30">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              Live
-            </span>
-          ) : null}
-        </div>
+        <h2 className="text-lg font-bold">Replies ({thread.replies.length})</h2>
 
         {status === "authenticated" ? (
           <form onSubmit={handleAddReply} className="space-y-3">
