@@ -14,8 +14,8 @@ const GRADIENTS = [
 ];
 
 /**
- * Manga cover with MangaDex thumbnail downscaling (default 512px) to prevent
- * overly sharp/distorted browser downscaling, plus graceful fallback on error.
+ * Manga cover with optional MangaDex thumbnail sizing (defaults to `"original"`
+ * to preserve image quality) and graceful fallback on error.
  */
 export function Cover({
   src,
@@ -23,7 +23,7 @@ export function Cover({
   className = "",
   sizes = "(max-width: 640px) 50vw, 220px",
   priority = false,
-  resolution = 512,
+  resolution = "original",
 }: {
   src: string | null | undefined;
   title: string;
@@ -54,8 +54,8 @@ export function Cover({
           alt={`${title} cover`}
           fill
           sizes={sizes}
+          quality={90}
           priority={priority}
-          unoptimized
           onError={() =>
             setStage((s) => (s === "primary" && fallbackSrc && fallbackSrc !== primarySrc ? "fallback" : "error"))
           }
