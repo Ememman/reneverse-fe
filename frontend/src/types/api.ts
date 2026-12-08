@@ -162,6 +162,7 @@ export interface ChapterComment {
   parentId: string | null;
   likes: string[];
   likesCount: number;
+  reactions?: Record<string, string[]>;
   isSpoiler: boolean;
   createdAt: string;
   updatedAt: string;
@@ -196,6 +197,7 @@ export interface DiscussionThread {
   username: string;
   likes: string[];
   likesCount: number;
+  reactions?: Record<string, string[]>;
   replyCount: number;
   isPinned: boolean;
   lastActivityAt: string;
@@ -211,8 +213,18 @@ export interface DiscussionReply {
   content: string;
   likes: string[];
   likesCount: number;
+  reactions?: Record<string, string[]>;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface ReactionToggleResult {
+  id: string;
+  emoji: string;
+  reacted: boolean;
+  reactions: Record<string, string[]>;
+  likes: string[];
+  likesCount: number;
 }
 
 export interface DiscussionDetail extends DiscussionThread {

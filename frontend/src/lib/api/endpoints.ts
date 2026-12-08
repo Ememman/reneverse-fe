@@ -20,6 +20,7 @@ import type {
   MangaRatingSummary,
   Paginated,
   PaginatedChapterComments,
+  ReactionToggleResult,
   ReaderStats,
   ReadingHistory,
   ReadingProgress,
@@ -356,6 +357,12 @@ export const chapterCommentsApi = {
       { method: "POST", token },
     );
   },
+  toggleReaction(token: string, commentId: string, emoji: string): Promise<ReactionToggleResult> {
+    return apiRequest<ReactionToggleResult>(
+      `/chapters/comments/${encodeURIComponent(commentId)}/reactions`,
+      { method: "POST", token, body: { emoji } },
+    );
+  },
 };
 
 export const discussionsApi = {
@@ -404,6 +411,13 @@ export const discussionsApi = {
       { method: "POST", token },
     );
   },
+  toggleReaction(token: string, id: string, emoji: string): Promise<ReactionToggleResult> {
+    return apiRequest<ReactionToggleResult>(`/discussions/${encodeURIComponent(id)}/reactions`, {
+      method: "POST",
+      token,
+      body: { emoji },
+    });
+  },
   addReply(token: string, id: string, content: string): Promise<DiscussionReply> {
     return apiRequest<DiscussionReply>(`/discussions/${encodeURIComponent(id)}/replies`, {
       method: "POST",
@@ -425,6 +439,17 @@ export const discussionsApi = {
     return apiRequest<{ id: string; liked: boolean; likesCount: number; likes: string[] }>(
       `/discussions/${encodeURIComponent(id)}/replies/${encodeURIComponent(replyId)}/like`,
       { method: "POST", token },
+    );
+  },
+  toggleReplyReaction(
+    token: string,
+    id: string,
+    replyId: string,
+    emoji: string,
+  ): Promise<ReactionToggleResult> {
+    return apiRequest<ReactionToggleResult>(
+      `/discussions/${encodeURIComponent(id)}/replies/${encodeURIComponent(replyId)}/reactions`,
+      { method: "POST", token, body: { emoji } },
     );
   },
 };

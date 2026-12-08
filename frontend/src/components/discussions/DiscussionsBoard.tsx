@@ -6,8 +6,6 @@ import {
   Magnifier,
   Pin,
   Plus,
-  ThumbsUp,
-  ThumbsUpFill,
   TrashBin,
   Xmark,
 } from "@gravity-ui/icons";
@@ -15,6 +13,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import Skeleton from "react-loading-skeleton";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { ReactionBar } from "@/components/reactions/ReactionBar";
 import { EmptyState, Spinner } from "@/components/ui";
 import { isApiError } from "@/lib/api/client";
 import { discussionsApi } from "@/lib/api/endpoints";
@@ -128,12 +127,16 @@ export function DiscussionsBoard({ mangaId, mangaTitle, mangaCover, compact = fa
     }
   }
 
-  async function handleToggleLike(threadId: string) {
+  async function handleToggleReaction(threadId: string, emoji: string) {
     if (!token) return;
     try {
-      const res = await discussionsApi.toggleLike(token, threadId);
+      const res = await discussionsApi.toggleReaction(token, threadId, emoji);
       setThreads((prev) =>
-        prev.map((t) => (t.id === threadId ? { ...t, likes: res.likes, likesCount: res.likesCount } : t)),
+        prev.map((t) =>
+          t.id === threadId
+            ? { ...t, likes: res.likes, likesCount: res.likesCount, reactions: res.reactions }
+            : t,
+        ),
       );
     } catch (err) {
       if (isApiError(err) && err.kind === "unauthorized") clearSession();
@@ -348,7 +351,6 @@ export function DiscussionsBoard({ mangaId, mangaTitle, mangaCover, compact = fa
       ) : (
         <div className="space-y-3">
           {threads.map((thread) => {
-            const liked = currentUserId ? thread.likes.includes(currentUserId) : false;
             const canDelete = currentUserId === thread.userId || user?.role === "admin";
             const cat = (thread.category as DiscussionCategory) in CATEGORY_LABELS
               ? (thread.category as DiscussionCategory)
@@ -422,24 +424,14 @@ export function DiscussionsBoard({ mangaId, mangaTitle, mangaCover, compact = fa
                     ))}
                   </div>
 
-                  <div className="flex items-center gap-3 text-xs">
-                    <button
-                      type="button"
-                      onClick={() => handleToggleLike(thread.id)}
+                  <div className="flex flex-wrap items-center gap-3 text-xs">
+                    <ReactionBar
+                      reactions={thread.reactions}
+                      legacyLikes={thread.likes}
+                      currentUserId={currentUserId}
                       disabled={!token}
-                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1 transition disabled:cursor-default disabled:opacity-60 ${
-                        liked
-                          ? "bg-violet-500/20 text-violet-200"
-                          : "text-zinc-400 hover:bg-white/8 hover:text-white"
-                      }`}
-                    >
-                      {liked ? (
-                        <ThumbsUpFill className="h-3.5 w-3.5 text-violet-300" />
-                      ) : (
-                        <ThumbsUp className="h-3.5 w-3.5" />
-                      )}
-                      <span>{thread.likesCount}</span>
-                    </button>
+                      onToggleReaction={(emoji) => handleToggleReaction(thread.id, emoji)}
+                    />
 
                     <Link
                       href={`/discussions/${encodeURIComponent(thread.id)}`}
