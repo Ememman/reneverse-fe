@@ -3,8 +3,6 @@
 import {
   Comment,
   Pencil,
-  ThumbsUp,
-  ThumbsUpFill,
   TrashBin,
   TriangleExclamation,
 } from "@gravity-ui/icons";
@@ -12,6 +10,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import Skeleton from "react-loading-skeleton";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { ReactionBar } from "@/components/reactions/ReactionBar";
 import { Spinner } from "@/components/ui";
 import { isApiError } from "@/lib/api/client";
 import { chapterCommentsApi } from "@/lib/api/endpoints";
@@ -165,17 +164,21 @@ export function ChapterComments({ chapterId, mangaId }: Props) {
     }
   }
 
-  async function handleToggleLike(commentId: string) {
+  async function handleToggleReaction(commentId: string, emoji: string) {
     if (!token) return;
     try {
-      const res = await chapterCommentsApi.toggleLike(token, commentId);
+      const res = await chapterCommentsApi.toggleReaction(token, commentId, emoji);
       setComments((prev) =>
         prev.map((c) => {
-          if (c.id === commentId) return { ...c, likes: res.likes, likesCount: res.likesCount };
+          if (c.id === commentId) {
+            return { ...c, likes: res.likes, likesCount: res.likesCount, reactions: res.reactions };
+          }
           return {
             ...c,
             replies: c.replies?.map((r) =>
-              r.id === commentId ? { ...r, likes: res.likes, likesCount: res.likesCount } : r,
+              r.id === commentId
+                ? { ...r, likes: res.likes, likesCount: res.likesCount, reactions: res.reactions }
+                : r,
             ),
           };
         }),
@@ -188,7 +191,6 @@ export function ChapterComments({ chapterId, mangaId }: Props) {
   const currentUserId = user ? String(user.id) : null;
 
   function renderCommentCard(item: ChapterComment, isReply = false) {
-    const liked = currentUserId ? item.likes.includes(currentUserId) : false;
     const isOwner = currentUserId === item.userId;
     const canDelete = isOwner || user?.role === "admin";
     const spoilerHidden = item.isSpoiler && !revealedSpoilers[item.id];
@@ -283,19 +285,14 @@ export function ChapterComments({ chapterId, mangaId }: Props) {
           <p className="mt-2.5 whitespace-pre-wrap text-sm leading-relaxed text-zinc-200">{item.content}</p>
         )}
 
-        <div className="mt-3 flex items-center gap-3 text-xs">
-          <button
-            type="button"
-            onClick={() => handleToggleLike(item.id)}
+        <div className="mt-3 flex flex-wrap items-center gap-3 text-xs">
+          <ReactionBar
+            reactions={item.reactions}
+            legacyLikes={item.likes}
+            currentUserId={currentUserId}
             disabled={!token}
-            title={token ? (liked ? "Unlike" : "Like") : "Sign in to like comments"}
-            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1 transition disabled:cursor-default disabled:opacity-60 ${
-              liked ? "bg-violet-500/20 text-violet-200" : "text-zinc-400 hover:bg-white/8 hover:text-white"
-            }`}
-          >
-            {liked ? <ThumbsUpFill className="h-3.5 w-3.5 text-violet-300" /> : <ThumbsUp className="h-3.5 w-3.5" />}
-            <span>{item.likesCount}</span>
-          </button>
+            onToggleReaction={(emoji) => handleToggleReaction(item.id, emoji)}
+          />
 
           {!isReply && token ? (
             <button
