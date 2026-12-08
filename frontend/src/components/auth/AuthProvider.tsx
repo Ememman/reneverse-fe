@@ -15,6 +15,7 @@ interface AuthContextValue {
   login: (payload: LoginPayload) => Promise<User>;
   register: (payload: RegisterPayload) => Promise<User>;
   logout: () => Promise<void>;
+  updateProfile: (payload: { avatarUrl?: string | null }) => Promise<User>;
   /** Clears the local session without calling the API (e.g. after a 401). */
   clearSession: () => void;
 }
@@ -75,11 +76,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const updateProfile = useCallback(async (payload: { avatarUrl?: string | null }) => {
+    const current = sessionStore.getToken();
+    if (!current) throw new Error("Not authenticated");
+    const updated = await authApi.updateProfile(current, payload);
+    sessionStore.set({ token: current, user: updated });
+    return updated;
+  }, []);
+
   const clearSession = useCallback(() => sessionStore.set(null), []);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ status, user, token, login, register, logout, clearSession }),
-    [status, user, token, login, register, logout, clearSession],
+    () => ({ status, user, token, login, register, logout, updateProfile, clearSession }),
+    [status, user, token, login, register, logout, updateProfile, clearSession],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
