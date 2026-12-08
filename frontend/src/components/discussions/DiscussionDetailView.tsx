@@ -1,12 +1,13 @@
 "use client";
 
-import { ArrowLeft, Comment, ThumbsUp, ThumbsUpFill, TrashBin } from "@gravity-ui/icons";
+import { ArrowLeft, Comment, TrashBin } from "@gravity-ui/icons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import Skeleton from "react-loading-skeleton";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Cover } from "@/components/manga/Cover";
+import { ReactionBar } from "@/components/reactions/ReactionBar";
 import { ApiNotice, Spinner } from "@/components/ui";
 import { ApiError, isApiError } from "@/lib/api/client";
 import { discussionsApi } from "@/lib/api/endpoints";
@@ -47,11 +48,13 @@ export function DiscussionDetailView({ threadId }: { threadId: string }) {
 
   const loading = fetchedId !== threadId;
 
-  async function handleToggleThreadLike() {
+  async function handleToggleThreadReaction(emoji: string) {
     if (!token || !thread) return;
     try {
-      const res = await discussionsApi.toggleLike(token, thread.id);
-      setThread((prev) => (prev ? { ...prev, likes: res.likes, likesCount: res.likesCount } : prev));
+      const res = await discussionsApi.toggleReaction(token, thread.id, emoji);
+      setThread((prev) =>
+        prev ? { ...prev, likes: res.likes, likesCount: res.likesCount, reactions: res.reactions } : prev,
+      );
     } catch (err) {
       if (isApiError(err) && err.kind === "unauthorized") clearSession();
     }
@@ -111,16 +114,18 @@ export function DiscussionDetailView({ threadId }: { threadId: string }) {
     }
   }
 
-  async function handleToggleReplyLike(replyId: string) {
+  async function handleToggleReplyReaction(replyId: string, emoji: string) {
     if (!token || !thread) return;
     try {
-      const res = await discussionsApi.toggleReplyLike(token, thread.id, replyId);
+      const res = await discussionsApi.toggleReplyReaction(token, thread.id, replyId, emoji);
       setThread((prev) =>
         prev
           ? {
               ...prev,
               replies: prev.replies.map((r) =>
-                r.id === replyId ? { ...r, likes: res.likes, likesCount: res.likesCount } : r,
+                r.id === replyId
+                  ? { ...r, likes: res.likes, likesCount: res.likesCount, reactions: res.reactions }
+                  : r,
               ),
             }
           : prev,
@@ -151,7 +156,6 @@ export function DiscussionDetailView({ threadId }: { threadId: string }) {
   }
 
   const currentUserId = user ? String(user.id) : null;
-  const threadLiked = currentUserId ? thread.likes.includes(currentUserId) : false;
   const canDeleteThread = currentUserId === thread.userId || user?.role === "admin";
 
   return (
@@ -224,26 +228,14 @@ export function DiscussionDetailView({ threadId }: { threadId: string }) {
           </div>
         ) : null}
 
-        <div className="flex items-center gap-4 border-t border-line/70 pt-3 text-xs">
-          <button
-            type="button"
-            onClick={handleToggleThreadLike}
+        <div className="flex flex-wrap items-center gap-4 border-t border-line/70 pt-3 text-xs">
+          <ReactionBar
+            reactions={thread.reactions}
+            legacyLikes={thread.likes}
+            currentUserId={currentUserId}
             disabled={!token}
-            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 transition disabled:cursor-default disabled:opacity-60 ${
-              threadLiked
-                ? "bg-violet-500/20 text-violet-200"
-                : "text-zinc-400 hover:bg-white/8 hover:text-white"
-            }`}
-          >
-            {threadLiked ? (
-              <ThumbsUpFill className="h-4 w-4 text-violet-300" />
-            ) : (
-              <ThumbsUp className="h-4 w-4" />
-            )}
-            <span>
-              {thread.likesCount} {thread.likesCount === 1 ? "like" : "likes"}
-            </span>
-          </button>
+            onToggleReaction={handleToggleThreadReaction}
+          />
 
           <span className="inline-flex items-center gap-1.5 text-zinc-400">
             <Comment className="h-4 w-4" />
@@ -296,7 +288,6 @@ export function DiscussionDetailView({ threadId }: { threadId: string }) {
         ) : (
           <div className="space-y-3">
             {thread.replies.map((reply) => {
-              const liked = currentUserId ? reply.likes.includes(currentUserId) : false;
               const canDelete = currentUserId === reply.userId || user?.role === "admin";
               return (
                 <div key={reply.id} className="rounded-xl border border-line/80 bg-surface-2/60 p-4">
@@ -323,23 +314,13 @@ export function DiscussionDetailView({ threadId }: { threadId: string }) {
                     {reply.content}
                   </p>
                   <div className="mt-3">
-                    <button
-                      type="button"
-                      onClick={() => handleToggleReplyLike(reply.id)}
+                    <ReactionBar
+                      reactions={reply.reactions}
+                      legacyLikes={reply.likes}
+                      currentUserId={currentUserId}
                       disabled={!token}
-                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1 text-xs transition disabled:cursor-default disabled:opacity-60 ${
-                        liked
-                          ? "bg-violet-500/20 text-violet-200"
-                          : "text-zinc-400 hover:bg-white/8 hover:text-white"
-                      }`}
-                    >
-                      {liked ? (
-                        <ThumbsUpFill className="h-3.5 w-3.5 text-violet-300" />
-                      ) : (
-                        <ThumbsUp className="h-3.5 w-3.5" />
-                      )}
-                      <span>{reply.likesCount}</span>
-                    </button>
+                      onToggleReaction={(emoji) => handleToggleReplyReaction(reply.id, emoji)}
+                    />
                   </div>
                 </div>
               );
