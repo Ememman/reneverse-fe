@@ -69,20 +69,42 @@ async function GenreChips() {
   const result = await load(genresApi.list);
   if (!result.ok || result.data.length === 0) return null;
 
+  const genres = result.data.filter((t) => !t.group || t.group === "genre");
+  const themes = result.data.filter((t) => t.group === "theme" || t.group === "format").slice(0, 18);
+
   return (
-    <section>
-      <SectionHeading title="Explore by Genre" />
-      <div className="flex flex-wrap gap-2">
-        {result.data.map((g) => (
-          <Link
-            key={g.id}
-            href={`/browse?genre=${g.slug}`}
-            className="rounded-full border border-line bg-surface-2 px-3.5 py-1.5 text-xs font-medium text-zinc-300 transition hover:-translate-y-0.5 hover:border-violet-500/60 hover:text-white"
-          >
-            {g.name}
-          </Link>
-        ))}
+    <section className="space-y-5">
+      <div>
+        <SectionHeading title="Explore by Genre & Tags" subtitle="Jump straight into your favorite genres and themes." />
+        <div className="flex flex-wrap gap-2">
+          {(genres.length ? genres : result.data).map((g) => (
+            <Link
+              key={g.id}
+              href={`/browse?genre=${g.slug}`}
+              className="rounded-full border border-line bg-surface-2 px-3.5 py-1.5 text-xs font-medium text-zinc-300 transition hover:-translate-y-0.5 hover:border-violet-500/60 hover:text-white"
+            >
+              {g.name}
+            </Link>
+          ))}
+        </div>
       </div>
+
+      {themes.length > 0 ? (
+        <div className="space-y-2">
+          <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">Popular Tags</p>
+          <div className="flex flex-wrap gap-1.5">
+            {themes.map((t) => (
+              <Link
+                key={t.id}
+                href={`/browse?tags=${t.slug}`}
+                className="rounded-full border border-violet-500/20 bg-violet-500/10 px-3 py-1 text-xs font-medium text-violet-200 transition hover:-translate-y-0.5 hover:border-violet-400/60 hover:bg-violet-500/20"
+              >
+                #{t.name}
+              </Link>
+            ))}
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUp, ChevronRight, Sparkles, TrashBin, Xmark } from "@gravity-ui/icons";
+import { ArrowUp, ChevronRight, TrashBin, Xmark } from "@gravity-ui/icons";
 import { AnimatePresence, motion } from "framer-motion";
 import Image from "next/image";
 import Link from "next/link";
@@ -70,10 +70,10 @@ async function fallbackChatReply(message: string): Promise<ChatResponse> {
     };
   }
 
-  if (/\b(who\s+(are|made|built|created)|dev|devs|developer|eman|kurt|danica|kerwin|rene|rovelyn)\b/.test(lower)) {
+  if (/\b(who\s+(are|made|built|created)|dev|devs|developer|em?man|kurt|danica|kerwin|rene|rovelyn)\b/.test(lower)) {
     return {
       reply:
-        "I'm **Kerwin Noha**, uncle ni Rene, kapatid ni Rovelyn — your friendly Reneverse guide! Reneverse was built by **Eman, Kurt, and Danica**. Enjoy reading, guys!",
+        "I'm **Kerwin Noha**, uncle ni Rene, kapatid ni Rovelyn — your friendly Reneverse guide! Reneverse was built by **Emman, Kurt, and Danica**. Enjoy reading, guys!",
       recommendations: [],
       suggestions: STARTER_SUGGESTIONS,
       poweredBy: "assistant",
@@ -301,7 +301,7 @@ export function AgentKerwinChat() {
         },
       ]);
     } catch (err) {
-      const msg = isApiError(err) ? err.message : "Could not reach Agent Kerwin right now. Please try again.";
+      const msg = isApiError(err) ? err.message : "Could not reach Kerwin right now. Please try again.";
       setMessages((prev) => [
         ...prev,
         {
@@ -322,7 +322,7 @@ export function AgentKerwinChat() {
         {open ? (
           <motion.section
             role="dialog"
-            aria-label="Agent Kerwin Chat"
+            aria-label="Kerwin Noha Reading Guide"
             initial={{ opacity: 0, y: 18, scale: 0.94 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 16, scale: 0.94 }}
@@ -345,7 +345,6 @@ export function AgentKerwinChat() {
                 <div>
                   <h2 className="flex items-center gap-1.5 text-sm font-bold text-white">
                     Kerwin Noha
-                    <Sparkles className="h-3.5 w-3.5 text-violet-300" />
                   </h2>
                   <p className="text-[11px] text-zinc-400">Uncle ni Rene · Reading Guide</p>
                 </div>
@@ -499,10 +498,10 @@ export function AgentKerwinChat() {
                 ref={inputRef}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Ask Agent Kerwin for manhwa…"
+                placeholder="Ask Kerwin for a manhwa pick…"
                 maxLength={1000}
                 className="input !py-2.5"
-                aria-label="Message Agent Kerwin"
+                aria-label="Message Kerwin Noha"
               />
               <button
                 type="submit"
@@ -523,7 +522,7 @@ export function AgentKerwinChat() {
         onClick={toggleChat}
         whileHover={{ scale: 1.07 }}
         whileTap={{ scale: 0.94 }}
-        aria-label={open ? "Close Agent Kerwin chat" : "Chat with Agent Kerwin"}
+        aria-label={open ? "Close Kerwin Noha guide" : "Open Kerwin Noha reading guide"}
         aria-expanded={open}
         className="group relative flex h-14 w-14 cursor-pointer items-center justify-center rounded-full border-2 border-violet-400/70 bg-surface shadow-2xl shadow-violet-900/50 transition hover:border-pink-400"
       >

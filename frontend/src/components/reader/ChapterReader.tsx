@@ -7,6 +7,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Skeleton from "react-loading-skeleton";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { ChapterComments } from "@/components/reader/ChapterComments";
+import { ChapterFavoriteButton } from "@/components/reader/ChapterFavoriteButton";
 import { SelectDropdown, type DropdownOption } from "@/components/SelectDropdown";
 import { ApiNotice } from "@/components/ui";
 import { ApiError, isApiError, resolveImageUrl } from "@/lib/api/client";
@@ -21,7 +23,7 @@ interface NavChapter {
 }
 
 interface Props {
-  manga: { id: string; title: string };
+  manga: { id: string; title: string; coverImage?: string | null };
   chapter: Chapter;
   chapters: NavChapter[]; // ascending
   prev: NavChapter | null;
@@ -308,6 +310,15 @@ export function ChapterReader({ manga, chapter, chapters, prev, next }: Props) {
             >
               {dim === 100 ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4 text-violet-300" />}
             </button>
+            <ChapterFavoriteButton
+              chapterId={chapter.id}
+              mangaId={manga.id}
+              mangaTitle={manga.title}
+              mangaCover={manga.coverImage}
+              chapterNumber={chapter.chapterNumber}
+              chapterTitle={chapter.title}
+              variant="icon"
+            />
           </>
         ) : null}
       </div>
@@ -477,24 +488,36 @@ export function ChapterReader({ manga, chapter, chapters, prev, next }: Props) {
       </div>
 
       {/* End of chapter */}
-      <div className="mx-auto mt-8 max-w-3xl space-y-4 px-4">
+      <div className="mx-auto mt-8 max-w-3xl space-y-6 px-4">
         <div className="card p-5 text-center">
           <p className="text-sm text-zinc-400">You&apos;ve reached the end of</p>
           <p className="text-lg font-bold">{chapterLabel(chapter.chapterNumber)}</p>
-          {next ? (
-            <Link href={chapterHref(manga.id, next)} className="btn btn-primary mt-4 !px-6 !py-3">
-              Read {chapterLabel(next.chapterNumber)} <ArrowRight className="h-4 w-4" />
-            </Link>
-          ) : (
-            <Link href={`/manga/${encodeURIComponent(manga.id)}`} className="btn btn-ghost mt-4">
-              You&apos;re all caught up — back to series
-            </Link>
-          )}
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+            {next ? (
+              <Link href={chapterHref(manga.id, next)} className="btn btn-primary !px-6 !py-3">
+                Read {chapterLabel(next.chapterNumber)} <ArrowRight className="h-4 w-4" />
+              </Link>
+            ) : (
+              <Link href={`/manga/${encodeURIComponent(manga.id)}`} className="btn btn-ghost">
+                You&apos;re all caught up — back to series
+              </Link>
+            )}
+            <ChapterFavoriteButton
+              chapterId={chapter.id}
+              mangaId={manga.id}
+              mangaTitle={manga.title}
+              mangaCover={manga.coverImage}
+              chapterNumber={chapter.chapterNumber}
+              chapterTitle={chapter.title}
+            />
+          </div>
         </div>
         {navBar("bottom")}
         <p className="text-center text-xs text-zinc-600">
           Tip: use ← / → keys to switch chapters. Tap pages to hide the toolbar.
         </p>
+
+        <ChapterComments chapterId={chapter.id} mangaId={manga.id} />
       </div>
 
       {/* Floating back-to-top button */}
