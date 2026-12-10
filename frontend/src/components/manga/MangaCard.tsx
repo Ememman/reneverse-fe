@@ -5,7 +5,15 @@ import Link from "next/link";
 import Skeleton from "react-loading-skeleton";
 import { Cover } from "@/components/manga/Cover";
 import { StaggerContainer, StaggerItem } from "@/components/Motion";
-import { STATUS_LABELS, STATUS_STYLES, TYPE_LABELS, chapterLabel } from "@/lib/format";
+import {
+  CONTENT_RATING_LABELS,
+  CONTENT_RATING_STYLES,
+  PROVIDER_LABELS,
+  STATUS_LABELS,
+  STATUS_STYLES,
+  TYPE_LABELS,
+  chapterLabel,
+} from "@/lib/format";
 import type { Manga } from "@/types/api";
 
 export function MangaCard({ manga, priority = false }: { manga: Manga; priority?: boolean }) {
@@ -13,19 +21,37 @@ export function MangaCard({ manga, priority = false }: { manga: Manga; priority?
     ? [...manga.chapters].sort((a, b) => Number(b.sortOrder) - Number(a.sortOrder))[0]
     : undefined;
 
+  const isMature = manga.contentRating === "mature_17_plus" || manga.contentRating === "adult_18_plus";
+
   return (
     <motion.div whileHover={{ y: -4 }} transition={{ type: "spring", stiffness: 360, damping: 24 }}>
-      <Link href={`/manga/${manga.id}`} className="group flex flex-col gap-2">
-        <div className="relative">
+      <Link href={`/manga/${encodeURIComponent(manga.id)}`} className="group flex flex-col gap-2">
+        <div className="relative overflow-hidden rounded-xl">
           <Cover
             src={manga.coverImage}
             title={manga.title}
             priority={priority}
-            className="aspect-[3/4] rounded-xl ring-1 ring-white/5 transition duration-300 group-hover:shadow-xl group-hover:shadow-violet-900/40 group-hover:ring-violet-500/50"
+            className={`aspect-[3/4] rounded-xl ring-1 ring-white/5 transition duration-300 group-hover:shadow-xl group-hover:shadow-violet-900/40 group-hover:ring-violet-500/50 ${
+              isMature ? "blur-md group-hover:blur-none" : ""
+            }`}
           />
           <span className="absolute left-2 top-2 rounded-md bg-black/65 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white backdrop-blur">
             {TYPE_LABELS[manga.type] ?? manga.type}
           </span>
+          {manga.provider && manga.provider !== "mangadex" ? (
+            <span className="absolute right-2 top-2 rounded-md bg-sky-500/80 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white backdrop-blur">
+              {PROVIDER_LABELS[manga.provider] ?? manga.provider}
+            </span>
+          ) : null}
+          {isMature && manga.contentRating ? (
+            <span
+              className={`absolute bottom-2 right-2 rounded-md px-1.5 py-0.5 text-[10px] font-bold ring-1 backdrop-blur ${
+                CONTENT_RATING_STYLES[manga.contentRating]
+              }`}
+            >
+              {CONTENT_RATING_LABELS[manga.contentRating]}
+            </span>
+          ) : null}
           <span
             className={`absolute bottom-2 left-2 rounded-md px-1.5 py-0.5 text-[10px] font-semibold ring-1 backdrop-blur ${
               STATUS_STYLES[manga.status] ?? ""
