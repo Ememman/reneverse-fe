@@ -14,6 +14,32 @@ interface ReactionBarProps {
 }
 
 /**
+ * Mirrors backend single-reaction-per-user logic for instant optimistic feedback.
+ */
+function applySingleUserReaction(
+  current: Record<string, string[]>,
+  emoji: string,
+  userId: string,
+): Record<string, string[]> {
+  const next: Record<string, string[]> = {};
+  let sameAsCurrent = false;
+
+  for (const [key, users] of Object.entries(current)) {
+    if (!Array.isArray(users) || users.length === 0) continue;
+    if (key === emoji && users.includes(userId)) {
+      sameAsCurrent = true;
+    }
+    const filtered = users.filter((id) => id !== userId);
+    if (filtered.length > 0) next[key] = filtered;
+  }
+
+  if (!sameAsCurrent) {
+    next[emoji] = [...(next[emoji] ?? []), userId];
+  }
+  return next;
+}
+
+/**
  * White pill tooltip with a centered downward-pointing diamond caret,
  * shown smoothly above hovered icons/reactions.
  */
@@ -54,6 +80,11 @@ export function ReactionBar({
   const [activeCategory, setActiveCategory] = useState(EMOJI_CATEGORIES[0].id);
   const [search, setSearch] = useState("");
   const [burst, setBurst] = useState<{ id: number; emoji: string } | null>(null);
+  const [optimistic, setOptimistic] = useState<{
+    baseRef: Record<string, string[]> | undefined;
+    legacyRef: string[] | undefined;
+    map: Record<string, string[]>;
+  } | null>(null);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const closeTimerRef = useRef<number | null>(null);
@@ -61,7 +92,7 @@ export function ReactionBar({
   const burstSeqRef = useRef(0);
 
   // Merge legacy `likes` into `👍` if reactions record doesn't have it yet
-  const normalizedReactions = useMemo(() => {
+  const serverReactions = useMemo(() => {
     const map: Record<string, string[]> = {};
     if (reactions) {
       for (const [emoji, users] of Object.entries(reactions)) {
@@ -74,6 +105,11 @@ export function ReactionBar({
     return map;
   }, [reactions, legacyLikes]);
 
+  const normalizedReactions =
+    optimistic && optimistic.baseRef === reactions && optimistic.legacyRef === legacyLikes
+      ? optimistic.map
+      : serverReactions;
+
   const reactionEntries = useMemo(
     () =>
       Object.entries(normalizedReactions)
@@ -82,16 +118,14 @@ export function ReactionBar({
     [normalizedReactions],
   );
 
-  const userPrimaryEmoji = useMemo(() => {
+  // Single active reaction for the current user (at most 1 emoji per message)
+  const userActiveEmoji = useMemo(() => {
     if (!currentUserId) return null;
-    for (const q of QUICK_REACTIONS) {
-      if (normalizedReactions[q.emoji]?.includes(currentUserId)) return q.emoji;
-    }
     for (const [emoji, users] of reactionEntries) {
       if (users.includes(currentUserId)) return emoji;
     }
     return null;
-  }, [currentUserId, normalizedReactions, reactionEntries]);
+  }, [currentUserId, reactionEntries]);
 
   const totalReactions = useMemo(
     () => reactionEntries.reduce((sum, [, users]) => sum + users.length, 0),
@@ -147,15 +181,31 @@ export function ReactionBar({
   }
 
   function triggerReaction(emoji: string) {
-    if (disabled) return;
-    burstSeqRef.current += 1;
-    setBurst({ id: burstSeqRef.current, emoji });
-    if (burstTimerRef.current) window.clearTimeout(burstTimerRef.current);
-    burstTimerRef.current = window.setTimeout(() => setBurst(null), 650);
+    if (disabled || !currentUserId) return;
+    const isRemoving = userActiveEmoji === emoji;
+
+    // Optimistic single-reaction update
+    setOptimistic({
+      baseRef: reactions,
+      legacyRef: legacyLikes,
+      map: applySingleUserReaction(normalizedReactions, emoji, currentUserId),
+    });
+
+    if (!isRemoving) {
+      burstSeqRef.current += 1;
+      setBurst({ id: burstSeqRef.current, emoji });
+      if (burstTimerRef.current) window.clearTimeout(burstTimerRef.current);
+      burstTimerRef.current = window.setTimeout(() => setBurst(null), 650);
+    }
+
     setDockOpen(false);
     setBrowserOpen(false);
     setHoveredKey(null);
-    void onToggleReaction(emoji);
+    setHoveredGridEmoji(null);
+
+    Promise.resolve(onToggleReaction(emoji)).catch(() => {
+      setOptimistic(null);
+    });
   }
 
   const filteredEmojis = useMemo(() => {
@@ -181,7 +231,13 @@ export function ReactionBar({
     return EMOJI_CATEGORIES.find((c) => c.id === activeCategory)?.items ?? EMOJI_CATEGORIES[0].items;
   }, [search, activeCategory]);
 
-  const likedByMe = Boolean(userPrimaryEmoji);
+  const reactedByMe = Boolean(userActiveEmoji);
+
+  function tooltipForEmoji(emoji: string, label: string): string {
+    if (userActiveEmoji === emoji) return `Remove ${label}`;
+    if (userActiveEmoji) return `Switch to ${label}`;
+    return label;
+  }
 
   return (
     <div ref={containerRef} className="relative flex flex-wrap items-center gap-1.5">
@@ -204,9 +260,7 @@ export function ReactionBar({
               className="absolute bottom-full left-0 z-40 mb-2 flex items-center gap-1 rounded-full border border-white/15 bg-[#161624]/95 px-2 py-1.5 shadow-2xl shadow-black/70 backdrop-blur-xl"
             >
               {QUICK_REACTIONS.map((item, idx) => {
-                const isSelected = currentUserId
-                  ? normalizedReactions[item.emoji]?.includes(currentUserId)
-                  : false;
+                const isSelected = userActiveEmoji === item.emoji;
                 const key = `dock:${item.emoji}`;
                 return (
                   <motion.button
@@ -225,13 +279,23 @@ export function ReactionBar({
                     onMouseEnter={() => setHoveredKey(key)}
                     onMouseLeave={() => setHoveredKey((k) => (k === key ? null : k))}
                     onClick={() => triggerReaction(item.emoji)}
-                    aria-label={item.label}
+                    aria-label={tooltipForEmoji(item.emoji, item.label)}
+                    aria-pressed={isSelected}
                     className={`relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-xl transition-colors ${
-                      isSelected ? "bg-violet-500/25 ring-1 ring-violet-400/60" : "hover:bg-white/10"
+                      isSelected ? "bg-violet-500/25 ring-1 ring-violet-400/70" : "hover:bg-white/10"
                     }`}
                   >
-                    <HoverPillTooltip label={item.label} visible={hoveredKey === key} />
+                    <HoverPillTooltip
+                      label={tooltipForEmoji(item.emoji, item.label)}
+                      visible={hoveredKey === key}
+                    />
                     <span className="leading-none">{item.emoji}</span>
+                    {isSelected ? (
+                      <span
+                        aria-hidden
+                        className="absolute -bottom-0.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-violet-300"
+                      />
+                    ) : null}
                   </motion.button>
                 );
               })}
@@ -249,14 +313,17 @@ export function ReactionBar({
                   setBrowserOpen((v) => !v);
                   setSearch("");
                 }}
-                aria-label="Browse emojis"
+                aria-label={reactedByMe ? "Change reaction" : "Browse emojis"}
                 className={`relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border transition ${
                   browserOpen
                     ? "border-violet-400 bg-violet-500/25 text-white"
                     : "border-white/15 bg-white/5 text-zinc-300 hover:border-violet-400/60 hover:bg-white/15 hover:text-white"
                 }`}
               >
-                <HoverPillTooltip label="Browse emojis" visible={hoveredKey === "dock:more"} />
+                <HoverPillTooltip
+                  label={reactedByMe ? "Change reaction" : "Browse emojis"}
+                  visible={hoveredKey === "dock:more"}
+                />
                 <Plus className="h-4 w-4" />
               </motion.button>
             </motion.div>
@@ -309,9 +376,7 @@ export function ReactionBar({
                   <p className="col-span-6 py-6 text-center text-xs text-zinc-500">No emojis match.</p>
                 ) : (
                   filteredEmojis.map((item) => {
-                    const isSelected = currentUserId
-                      ? normalizedReactions[item.emoji]?.includes(currentUserId)
-                      : false;
+                    const isSelected = userActiveEmoji === item.emoji;
                     return (
                       <motion.button
                         key={item.emoji}
@@ -321,9 +386,10 @@ export function ReactionBar({
                         onMouseEnter={() => setHoveredGridEmoji({ emoji: item.emoji, label: item.label })}
                         onMouseLeave={() => setHoveredGridEmoji(null)}
                         onClick={() => triggerReaction(item.emoji)}
-                        aria-label={item.label}
+                        aria-label={tooltipForEmoji(item.emoji, item.label)}
+                        aria-pressed={isSelected}
                         className={`relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-lg transition ${
-                          isSelected ? "bg-violet-500/25 ring-1 ring-violet-400/50" : "hover:bg-white/10"
+                          isSelected ? "bg-violet-500/25 ring-1 ring-violet-400/60" : "hover:bg-white/10"
                         }`}
                       >
                         <span>{item.emoji}</span>
@@ -338,9 +404,13 @@ export function ReactionBar({
                   <>
                     <span className="text-base leading-none">{hoveredGridEmoji.emoji}</span>
                     <span className="rounded-full bg-[#f4f4f6] px-2.5 py-0.5 text-[11px] font-semibold text-zinc-900">
-                      {hoveredGridEmoji.label}
+                      {tooltipForEmoji(hoveredGridEmoji.emoji, hoveredGridEmoji.label)}
                     </span>
                   </>
+                ) : userActiveEmoji ? (
+                  <span className="truncate">
+                    Reacted with <span className="text-sm">{userActiveEmoji}</span> · Pick another to switch
+                  </span>
                 ) : (
                   <span>Pick an emoji to react</span>
                 )}
@@ -370,28 +440,46 @@ export function ReactionBar({
         <motion.button
           type="button"
           whileTap={disabled ? undefined : { scale: 0.92 }}
-          onClick={() => triggerReaction(userPrimaryEmoji ?? "👍")}
+          onClick={() => triggerReaction(userActiveEmoji ?? "👍")}
           onMouseEnter={() => setHoveredKey("trigger")}
           onMouseLeave={() => setHoveredKey((k) => (k === "trigger" ? null : k))}
           disabled={disabled}
+          aria-pressed={reactedByMe}
           className={`relative inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition disabled:cursor-default disabled:opacity-60 ${
-            likedByMe
+            reactedByMe
               ? "bg-violet-500/20 text-violet-200 ring-1 ring-violet-400/40"
               : "text-zinc-400 hover:bg-white/8 hover:text-white"
           }`}
         >
           <HoverPillTooltip
-            label={disabled ? "Sign in to react" : likedByMe ? getEmojiLabel(userPrimaryEmoji!) : "Like"}
+            label={
+              disabled
+                ? "Sign in to react"
+                : reactedByMe
+                  ? `Remove ${getEmojiLabel(userActiveEmoji!)}`
+                  : "Like"
+            }
             visible={hoveredKey === "trigger" && !dockOpen}
           />
-          {userPrimaryEmoji && userPrimaryEmoji !== "👍" ? (
-            <span className="text-sm leading-none">{userPrimaryEmoji}</span>
-          ) : likedByMe ? (
-            <ThumbsUpFill className="h-3.5 w-3.5 text-violet-300" />
-          ) : (
-            <ThumbsUp className="h-3.5 w-3.5" />
-          )}
-          <span>{likedByMe ? getEmojiLabel(userPrimaryEmoji!) : "Like"}</span>
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.span
+              key={userActiveEmoji ?? "none"}
+              initial={{ scale: 0.65, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.65, opacity: 0 }}
+              transition={{ type: "spring", stiffness: 520, damping: 24 }}
+              className="inline-flex items-center"
+            >
+              {userActiveEmoji && userActiveEmoji !== "👍" ? (
+                <span className="text-sm leading-none">{userActiveEmoji}</span>
+              ) : reactedByMe ? (
+                <ThumbsUpFill className="h-3.5 w-3.5 text-violet-300" />
+              ) : (
+                <ThumbsUp className="h-3.5 w-3.5" />
+              )}
+            </motion.span>
+          </AnimatePresence>
+          <span>{reactedByMe ? getEmojiLabel(userActiveEmoji!) : "Like"}</span>
           {totalReactions > 0 && reactionEntries.length === 0 ? <span>{totalReactions}</span> : null}
         </motion.button>
       </div>
@@ -399,8 +487,14 @@ export function ReactionBar({
       {/* Inline active reaction pills */}
       <AnimatePresence initial={false}>
         {reactionEntries.map(([emoji, users]) => {
-          const reacted = currentUserId ? users.includes(currentUserId) : false;
+          const isMine = userActiveEmoji === emoji;
           const key = `pill:${emoji}`;
+          const pillTooltip = isMine
+            ? `${getEmojiLabel(emoji)} · ${users.length} (click to remove)`
+            : reactedByMe
+              ? `Switch to ${getEmojiLabel(emoji)} · ${users.length}`
+              : `${getEmojiLabel(emoji)} · ${users.length}`;
+
           return (
             <motion.button
               key={emoji}
@@ -415,16 +509,14 @@ export function ReactionBar({
               onMouseLeave={() => setHoveredKey((k) => (k === key ? null : k))}
               onClick={() => triggerReaction(emoji)}
               disabled={disabled}
+              aria-pressed={isMine}
               className={`relative inline-flex cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium transition disabled:cursor-default ${
-                reacted
+                isMine
                   ? "border-violet-400/60 bg-violet-500/20 text-violet-100"
                   : "border-line bg-surface-2/80 text-zinc-300 hover:border-violet-500/40 hover:text-white"
               }`}
             >
-              <HoverPillTooltip
-                label={`${getEmojiLabel(emoji)} · ${users.length}`}
-                visible={hoveredKey === key}
-              />
+              <HoverPillTooltip label={pillTooltip} visible={hoveredKey === key} />
               <span className="text-sm leading-none">{emoji}</span>
               <span className="tabular-nums text-[11px]">{users.length}</span>
             </motion.button>
@@ -432,7 +524,7 @@ export function ReactionBar({
         })}
       </AnimatePresence>
 
-      {/* Quick inline + button to browse emojis directly */}
+      {/* Quick inline + button to browse/change emoji directly */}
       {!disabled ? (
         <motion.button
           type="button"
@@ -445,10 +537,13 @@ export function ReactionBar({
             setDockOpen(false);
             setSearch("");
           }}
-          aria-label="Add emoji reaction"
+          aria-label={reactedByMe ? "Change reaction" : "Add emoji reaction"}
           className="relative inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-line/80 bg-surface-2/60 text-zinc-400 transition hover:border-violet-400/60 hover:bg-white/10 hover:text-white"
         >
-          <HoverPillTooltip label="Add reaction" visible={hoveredKey === "inline:more"} />
+          <HoverPillTooltip
+            label={reactedByMe ? "Change reaction" : "Add reaction"}
+            visible={hoveredKey === "inline:more"}
+          />
           <Plus className="h-3 w-3" />
         </motion.button>
       ) : null}
