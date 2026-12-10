@@ -223,6 +223,7 @@ export interface ReactionToggleResult {
   id: string;
   emoji: string;
   reacted: boolean;
+  previousEmoji?: string | null;
   reactions: Record<string, string[]>;
   likes: string[];
   likesCount: number;
