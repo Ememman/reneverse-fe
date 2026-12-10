@@ -1,10 +1,34 @@
-import type { Chapter, MangaStatus, MangaType } from "@/types/api";
+import type { Chapter, ContentRating, MangaStatus, MangaType } from "@/types/api";
 
 export const TYPE_LABELS: Record<MangaType, string> = {
   manga: "Manga",
   manhwa: "Manhwa",
   manhua: "Manhua",
-  comic: "Comic",
+  webtoon: "Webtoon",
+  comic: "Western Comic",
+  graphic_novel: "Graphic Novel",
+  doujinshi: "Doujinshi",
+  one_shot: "One-shot",
+};
+
+export const CONTENT_RATING_LABELS: Record<ContentRating, string> = {
+  safe: "Safe",
+  teen: "Teen",
+  mature_17_plus: "Mature 17+",
+  adult_18_plus: "Adult 18+",
+};
+
+export const CONTENT_RATING_STYLES: Record<ContentRating, string> = {
+  safe: "bg-emerald-500/15 text-emerald-300 ring-emerald-500/30",
+  teen: "bg-sky-500/15 text-sky-300 ring-sky-500/30",
+  mature_17_plus: "bg-amber-500/15 text-amber-300 ring-amber-500/30",
+  adult_18_plus: "bg-rose-500/15 text-rose-300 ring-rose-500/30",
+};
+
+export const PROVIDER_LABELS: Record<string, string> = {
+  mangadex: "MangaDex",
+  anilist: "AniList",
+  all: "All Sources",
 };
 
 export const STATUS_LABELS: Record<MangaStatus, string> = {

@@ -4,14 +4,34 @@ import { Funnel, Layers, Magnifier, Sliders, Tag as TagIcon, Xmark } from "@grav
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { SelectDropdown, type DropdownOption } from "@/components/SelectDropdown";
-import { STATUS_LABELS, TYPE_LABELS } from "@/lib/format";
-import { MANGA_STATUSES, MANGA_TYPES, type Genre, type MangaQuery } from "@/types/api";
+import { CONTENT_RATING_LABELS, PROVIDER_LABELS, STATUS_LABELS, TYPE_LABELS } from "@/lib/format";
+import {
+  CONTENT_RATINGS,
+  MANGA_STATUSES,
+  MANGA_TYPES,
+  type ContentRating,
+  type Genre,
+  type MangaProvider,
+  type MangaQuery,
+} from "@/types/api";
 
 const SORT_OPTIONS: DropdownOption[] = [
   { value: "latest", label: "Latest update" },
   { value: "popular", label: "Most popular" },
+  { value: "rating", label: "Highest rated" },
   { value: "newest", label: "Newest added" },
   { value: "title", label: "Title A–Z" },
+];
+
+const PROVIDER_OPTIONS: DropdownOption[] = [
+  { value: "mangadex", label: PROVIDER_LABELS.mangadex },
+  { value: "anilist", label: PROVIDER_LABELS.anilist },
+  { value: "all", label: PROVIDER_LABELS.all },
+];
+
+const RATING_OPTIONS: DropdownOption[] = [
+  { value: "", label: "Any rating" },
+  ...CONTENT_RATINGS.map((r) => ({ value: r, label: CONTENT_RATING_LABELS[r] })),
 ];
 
 const TYPE_OPTIONS: DropdownOption[] = [
@@ -33,9 +53,14 @@ const TAG_GROUPS = [
 
 function buildBrowseHref(query: MangaQuery): string {
   const params = new URLSearchParams();
-  for (const key of ["search", "type", "status", "genre", "tags", "sort"] as const) {
+  for (const key of ["search", "type", "status", "genre", "tags", "provider", "contentRating", "year", "sort"] as const) {
     const value = query[key];
-    if (value !== undefined && value !== "" && !(key === "sort" && value === "latest")) {
+    if (
+      value !== undefined &&
+      value !== "" &&
+      !(key === "sort" && value === "latest") &&
+      !(key === "provider" && value === "mangadex")
+    ) {
       params.set(key, String(value));
     }
   }
@@ -113,6 +138,9 @@ export function BrowseFilters({
       query.status ||
       query.genre ||
       query.tags ||
+      (query.provider && query.provider !== "mangadex") ||
+      query.contentRating ||
+      query.year ||
       (query.sort && query.sort !== "latest"),
   );
 
@@ -207,6 +235,50 @@ export function BrowseFilters({
           ) : null}
         </div>
       </form>
+
+      {/* Secondary multi-source & rating filters */}
+      <div className="flex flex-wrap items-center gap-2.5">
+        <SelectDropdown
+          ariaLabel="Source provider"
+          value={query.provider ?? "mangadex"}
+          options={PROVIDER_OPTIONS}
+          onChange={(v) => applyPatch({ provider: (v || "mangadex") as MangaProvider })}
+          className="w-40"
+        />
+
+        <SelectDropdown
+          ariaLabel="Content rating"
+          value={query.contentRating ?? ""}
+          options={RATING_OPTIONS}
+          onChange={(v) => applyPatch({ contentRating: (v || undefined) as ContentRating | undefined })}
+          className="w-40"
+        />
+
+        <input
+          type="number"
+          min={1950}
+          max={2030}
+          defaultValue={query.year ?? ""}
+          onBlur={(e) => {
+            const val = e.target.value.trim();
+            const parsed = val ? Number(val) : undefined;
+            if (parsed !== query.year) {
+              applyPatch({ year: parsed && Number.isInteger(parsed) ? parsed : undefined });
+            }
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              const val = e.currentTarget.value.trim();
+              const parsed = val ? Number(val) : undefined;
+              applyPatch({ year: parsed && Number.isInteger(parsed) ? parsed : undefined });
+            }
+          }}
+          placeholder="Year (e.g. 2024)"
+          aria-label="Release year"
+          className="input !w-36 !py-2 text-xs"
+        />
+      </div>
 
       {/* Active selected tag pills */}
       {selectedTags.length > 0 ? (

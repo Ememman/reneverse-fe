@@ -14,14 +14,22 @@ import { FadeIn } from "@/components/Motion";
 import { ApiNotice, SectionHeading } from "@/components/ui";
 import { load } from "@/lib/api/client";
 import { mangaApi } from "@/lib/api/endpoints";
-import { STATUS_LABELS, STATUS_STYLES, TYPE_LABELS } from "@/lib/format";
+import {
+  CONTENT_RATING_LABELS,
+  CONTENT_RATING_STYLES,
+  PROVIDER_LABELS,
+  STATUS_LABELS,
+  STATUS_STYLES,
+  TYPE_LABELS,
+} from "@/lib/format";
 import type { Chapter } from "@/types/api";
 
 async function MangaDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const isExternalProvider = id.startsWith("anilist:");
   const [mangaResult, chaptersResult] = await Promise.all([
     load(() => mangaApi.getById(id)),
-    load(() => mangaApi.chapters(id)),
+    isExternalProvider ? Promise.resolve({ ok: true as const, data: [] as Chapter[] }) : load(() => mangaApi.chapters(id)),
   ]);
 
   if (!mangaResult.ok) {
@@ -35,9 +43,15 @@ async function MangaDetail({ params }: { params: Promise<{ id: string }> }) {
   return (
     <FadeIn className="space-y-8">
       <section className="relative overflow-hidden rounded-3xl border border-line">
-        {/* Blurred backdrop */}
+        {/* Blurred backdrop / banner */}
         <div className="absolute inset-0 opacity-30 blur-2xl">
-          <Cover src={manga.coverImage} title={manga.title} resolution={256} className="h-full w-full" sizes="100vw" />
+          <Cover
+            src={manga.bannerImage ?? manga.coverImage}
+            title={manga.title}
+            resolution={256}
+            className="h-full w-full"
+            sizes="100vw"
+          />
         </div>
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/80 to-background/40" />
 
@@ -58,6 +72,16 @@ async function MangaDetail({ params }: { params: Promise<{ id: string }> }) {
                 {STATUS_LABELS[manga.status] ?? manga.status}
               </span>
               {manga.releaseYear ? <span className="rounded-md bg-white/10 px-2 py-1">{manga.releaseYear}</span> : null}
+              {manga.contentRating ? (
+                <span className={`rounded-md px-2 py-1 ring-1 ${CONTENT_RATING_STYLES[manga.contentRating]}`}>
+                  {CONTENT_RATING_LABELS[manga.contentRating]}
+                </span>
+              ) : null}
+              {manga.provider ? (
+                <span className="rounded-md bg-white/10 px-2 py-1 text-zinc-300">
+                  Source: {PROVIDER_LABELS[manga.provider] ?? manga.provider}
+                </span>
+              ) : null}
             </div>
 
             <h1 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">{manga.title}</h1>
@@ -124,8 +148,18 @@ async function MangaDetail({ params }: { params: Promise<{ id: string }> }) {
             </div>
 
             <div className="mt-5 flex flex-wrap items-start gap-3">
-              <ReadActions mangaId={manga.id} chapters={chapters} />
-              <BookmarkButton mangaId={manga.id} />
+              {!isExternalProvider ? <ReadActions mangaId={manga.id} chapters={chapters} /> : null}
+              {manga.externalUrl ? (
+                <a
+                  href={manga.externalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={isExternalProvider ? "btn btn-primary !px-5 !py-3" : "btn btn-ghost !px-5 !py-3"}
+                >
+                  Open on {PROVIDER_LABELS[manga.provider ?? ""] ?? "Official Source"}
+                </a>
+              ) : null}
+              {!isExternalProvider ? <BookmarkButton mangaId={manga.id} /> : null}
               <ShareButton title={manga.title} />
             </div>
           </div>

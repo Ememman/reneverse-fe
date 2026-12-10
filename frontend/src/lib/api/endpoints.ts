@@ -20,6 +20,7 @@ import type {
   MangaRatingSummary,
   Paginated,
   PaginatedChapterComments,
+  ProviderInfo,
   ReactionToggleResult,
   ReaderStats,
   ReadingHistory,
@@ -27,6 +28,7 @@ import type {
   RegisterPayload,
   Tag,
   User,
+  UserContentPreferences,
   UserMangaRating,
 } from "@/types/api";
 import { apiRequest, normalizeList } from "./client";
@@ -101,15 +103,20 @@ export const mangaApi = {
    * `GET /api/manga?search=&type=&status=&genre=&page=&limit=`
    * Only sends whitelisted `MangaQueryDto` params (`forbidNonWhitelisted: true`).
    */
-  async list(query: MangaQuery = {}): Promise<Paginated<Manga>> {
+  async list(query: MangaQuery = {}, token?: string | null): Promise<Paginated<Manga>> {
     const limit = query.limit ?? 20;
     const raw = await apiRequest<unknown>("/manga", {
+      token,
       query: {
         search: query.search,
         genre: query.genre,
         tags: query.tags,
         status: query.status,
         type: query.type,
+        contentRating: query.contentRating,
+        provider: query.provider,
+        year: query.year,
+        originalLanguage: query.originalLanguage,
         sort: query.sort,
         page: query.page,
         limit,
@@ -276,6 +283,31 @@ export const statsApi = {
   /** `GET /api/users/stats` – bookmarks, chapters read, streak, and reader rank */
   mine(token: string): Promise<ReaderStats> {
     return apiRequest<ReaderStats>("/users/stats", { token });
+  },
+};
+
+export const providersApi = {
+  /** `GET /api/providers` – active content providers & capabilities */
+  list(): Promise<ProviderInfo[]> {
+    return apiRequest<ProviderInfo[]>("/providers");
+  },
+};
+
+export const contentPreferencesApi = {
+  /** `GET /api/users/content-preferences` */
+  get(token: string): Promise<UserContentPreferences> {
+    return apiRequest<UserContentPreferences>("/users/content-preferences", { token });
+  },
+  /** `PATCH /api/users/content-preferences` */
+  update(
+    token: string,
+    payload: Partial<Pick<UserContentPreferences, "maxContentRating" | "showAdultContent" | "blurMatureCovers" | "birthYear">>,
+  ): Promise<UserContentPreferences> {
+    return apiRequest<UserContentPreferences>("/users/content-preferences", {
+      method: "PATCH",
+      token,
+      body: payload,
+    });
   },
 };
 
