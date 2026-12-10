@@ -7,6 +7,41 @@
 
 export type UserRole = "user" | "admin";
 
+export type ContentRating = "safe" | "teen" | "mature_17_plus" | "adult_18_plus";
+export type MangaProvider = "mangadex" | "anilist" | "all";
+
+export const CONTENT_RATINGS: ContentRating[] = [
+  "safe",
+  "teen",
+  "mature_17_plus",
+  "adult_18_plus",
+];
+
+export interface UserContentPreferences {
+  maxContentRating: ContentRating;
+  showAdultContent: boolean;
+  blurMatureCovers: boolean;
+  birthYear: number | null;
+  adultVerifiedAt: string | null;
+}
+
+export interface ProviderCapabilities {
+  metadataDiscovery: boolean;
+  coverImages: boolean;
+  chapterMetadata: boolean;
+  authorizedPages: boolean;
+  officialOutboundLinks: boolean;
+}
+
+export interface ProviderInfo {
+  key: string;
+  name: string;
+  attribution: string;
+  websiteUrl: string;
+  enabled: boolean;
+  capabilities: ProviderCapabilities;
+}
+
 /** `AuthenticatedUser` from `auth.types.ts` (never contains password/tokenVersion). */
 export interface User {
   id: string | number;
@@ -14,6 +49,7 @@ export interface User {
   email: string;
   role: UserRole;
   avatarUrl?: string | null;
+  contentPreferences?: UserContentPreferences;
   createdAt: string;
   updatedAt: string;
 }
@@ -59,10 +95,27 @@ export type Tag = Genre;
 
 /* ----------------------------------------------------------------- Manga */
 
-export type MangaType = "manga" | "manhwa" | "manhua" | "comic";
+export type MangaType =
+  | "manga"
+  | "manhwa"
+  | "manhua"
+  | "webtoon"
+  | "comic"
+  | "graphic_novel"
+  | "doujinshi"
+  | "one_shot";
 export type MangaStatus = "ongoing" | "completed" | "hiatus" | "cancelled";
 
-export const MANGA_TYPES: MangaType[] = ["manga", "manhwa", "manhua", "comic"];
+export const MANGA_TYPES: MangaType[] = [
+  "manga",
+  "manhwa",
+  "manhua",
+  "webtoon",
+  "comic",
+  "graphic_novel",
+  "doujinshi",
+  "one_shot",
+];
 export const MANGA_STATUSES: MangaStatus[] = [
   "ongoing",
   "completed",
@@ -81,7 +134,16 @@ export interface Manga {
   artist: string | null;
   description: string | null;
   coverImage: string | null;
+  bannerImage?: string | null;
   releaseYear: number | null;
+  contentRating?: ContentRating;
+  originalLanguage?: string | null;
+  countryOfOrigin?: string | null;
+  nativeTitle?: string | null;
+  altTitles?: string[];
+  provider?: string;
+  externalUrl?: string | null;
+  averageScore?: number | null;
   createdAt: string;
   updatedAt: string;
   genres?: Genre[];
@@ -283,7 +345,11 @@ export interface MangaQuery {
   status?: MangaStatus;
   genre?: string;
   tags?: string;
-  sort?: "latest" | "title" | "newest" | "popular";
+  contentRating?: ContentRating;
+  provider?: MangaProvider;
+  year?: number;
+  originalLanguage?: string;
+  sort?: "relevance" | "latest" | "title" | "newest" | "popular" | "rating";
   page?: number;
   limit?: number;
 }

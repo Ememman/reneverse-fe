@@ -9,13 +9,23 @@ import { FadeIn } from "@/components/Motion";
 import { ApiNotice, EmptyState } from "@/components/ui";
 import { load } from "@/lib/api/client";
 import { genresApi, mangaApi } from "@/lib/api/endpoints";
-import { MANGA_STATUSES, MANGA_TYPES, type MangaQuery, type MangaStatus, type MangaType } from "@/types/api";
+import {
+  CONTENT_RATINGS,
+  MANGA_STATUSES,
+  MANGA_TYPES,
+  type ContentRating,
+  type MangaProvider,
+  type MangaQuery,
+  type MangaStatus,
+  type MangaType,
+} from "@/types/api";
 
 export const metadata: Metadata = { title: "Browse" };
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
-const SORTS: NonNullable<MangaQuery["sort"]>[] = ["latest", "popular", "newest", "title"];
+const SORTS: NonNullable<MangaQuery["sort"]>[] = ["relevance", "latest", "popular", "rating", "newest", "title"];
+const PROVIDERS: MangaProvider[] = ["mangadex", "anilist", "all"];
 const PAGE_SIZE = 24;
 
 function first(v: string | string[] | undefined): string | undefined {
@@ -26,6 +36,9 @@ function parseQuery(sp: SearchParams): MangaQuery {
   const type = first(sp.type);
   const status = first(sp.status);
   const sort = first(sp.sort);
+  const provider = first(sp.provider);
+  const contentRating = first(sp.contentRating);
+  const year = Number(first(sp.year));
   const page = Number(first(sp.page) ?? 1);
   return {
     search: first(sp.search)?.trim() || undefined,
@@ -33,6 +46,11 @@ function parseQuery(sp: SearchParams): MangaQuery {
     status: MANGA_STATUSES.includes(status as MangaStatus) ? (status as MangaStatus) : undefined,
     genre: first(sp.genre) || undefined,
     tags: first(sp.tags) || undefined,
+    provider: PROVIDERS.includes(provider as MangaProvider) ? (provider as MangaProvider) : undefined,
+    contentRating: CONTENT_RATINGS.includes(contentRating as ContentRating)
+      ? (contentRating as ContentRating)
+      : undefined,
+    year: Number.isInteger(year) && year >= 1950 && year <= 2030 ? year : undefined,
     sort: SORTS.includes(sort as NonNullable<MangaQuery["sort"]>) ? (sort as MangaQuery["sort"]) : "latest",
     page: Number.isInteger(page) && page > 0 ? page : 1,
     limit: PAGE_SIZE,
@@ -42,9 +60,15 @@ function parseQuery(sp: SearchParams): MangaQuery {
 function hrefWith(query: MangaQuery, patch: Partial<MangaQuery>): string {
   const merged = { ...query, ...patch };
   const params = new URLSearchParams();
-  for (const key of ["search", "type", "status", "genre", "tags", "sort", "page"] as const) {
+  for (const key of ["search", "type", "status", "genre", "tags", "provider", "contentRating", "year", "sort", "page"] as const) {
     const value = merged[key];
-    if (value !== undefined && value !== "" && !(key === "page" && value === 1) && !(key === "sort" && value === "latest"))
+    if (
+      value !== undefined &&
+      value !== "" &&
+      !(key === "page" && value === 1) &&
+      !(key === "sort" && value === "latest") &&
+      !(key === "provider" && value === "mangadex")
+    )
       params.set(key, String(value));
   }
   const qs = params.toString();

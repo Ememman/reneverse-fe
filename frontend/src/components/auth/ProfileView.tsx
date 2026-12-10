@@ -4,6 +4,7 @@ import { ArrowRightFromSquare, Calendar, Person, Shield, Xmark } from "@gravity-
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { ContentPreferencesCard } from "@/components/auth/ContentPreferencesCard";
 import { ReaderStatsCard } from "@/components/auth/ReaderStatsCard";
 import { RequireAuth } from "@/components/auth/RequireAuth";
 import { FadeIn } from "@/components/Motion";
@@ -181,6 +182,8 @@ export function ProfileView() {
           </div>
 
           <ReaderStatsCard />
+
+          <ContentPreferencesCard />
 
           <dl className="card divide-y divide-line text-sm">
             <Row icon={<Person className="h-4 w-4" />} label="User ID" value={`#${user.id}`} />
