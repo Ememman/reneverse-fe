@@ -1,8 +1,11 @@
 import type { ApiErrorBody, Paginated, PaginationMeta } from "@/types/api";
 
+const DEFAULT_API_BASE_URL = "http://localhost:3001/api";
+
 /** Backend base URL (NestJS uses the global `/api` prefix, default port 3001). */
-function normalizeApiBaseUrl(raw: string): string {
-  const trimmed = raw.trim().replace(/\/+$/, "");
+function normalizeApiBaseUrl(raw?: string): string {
+  const trimmed = (raw ?? "").trim().replace(/\/+$/, "");
+  if (!trimmed) return DEFAULT_API_BASE_URL;
   const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : `http://${trimmed}`;
   return withScheme.endsWith("/api") ? withScheme : `${withScheme}/api`;
 }
