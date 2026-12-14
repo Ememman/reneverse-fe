@@ -221,7 +221,6 @@ export interface ChapterComment {
   mangaId: string;
   userId: string;
   username: string;
-  avatarUrl?: string | null;
   content: string;
   parentId: string | null;
   likes: string[];
@@ -259,7 +258,6 @@ export interface DiscussionThread {
   mangaCover: string | null;
   userId: string;
   username: string;
-  avatarUrl?: string | null;
   likes: string[];
   likesCount: number;
   reactions?: Record<string, string[]>;
@@ -275,7 +273,6 @@ export interface DiscussionReply {
   threadId: string;
   userId: string;
   username: string;
-  avatarUrl?: string | null;
   content: string;
   likes: string[];
   likesCount: number;
