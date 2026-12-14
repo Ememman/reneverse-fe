@@ -340,9 +340,18 @@ export function ChapterComments({ chapterId, mangaId }: Props) {
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-violet-500/80 to-pink-500/80 text-xs font-bold uppercase text-white">
-              {item.username.slice(0, 1)}
-            </span>
+            {item.avatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={item.avatarUrl}
+                alt={`${item.username} avatar`}
+                className="h-7 w-7 shrink-0 rounded-lg object-cover ring-1 ring-white/10"
+              />
+            ) : (
+              <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-violet-500/80 to-pink-500/80 text-xs font-bold uppercase text-white">
+                {item.username.slice(0, 1)}
+              </span>
+            )}
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span className="font-semibold text-zinc-100">{item.username}</span>
               <span className="text-zinc-500">{timeAgo(item.createdAt)}</span>
