@@ -390,9 +390,18 @@ export function DiscussionDetailView({ threadId }: { threadId: string }) {
                 <div key={reply.id} className="rounded-xl border border-line/80 bg-surface-2/60 p-4">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 text-xs">
-                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-gradient-to-br from-violet-500/80 to-pink-500/80 text-[11px] font-bold uppercase text-white">
-                        {reply.username.slice(0, 1)}
-                      </span>
+                      {reply.avatarUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={reply.avatarUrl}
+                          alt={`${reply.username} avatar`}
+                          className="h-6 w-6 shrink-0 rounded-md object-cover ring-1 ring-white/10"
+                        />
+                      ) : (
+                        <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-gradient-to-br from-violet-500/80 to-pink-500/80 text-[11px] font-bold uppercase text-white">
+                          {reply.username.slice(0, 1)}
+                        </span>
+                      )}
                       <span className="font-semibold text-zinc-100">{reply.username}</span>
                       <span className="text-zinc-500">{timeAgo(reply.createdAt)}</span>
                     </div>
