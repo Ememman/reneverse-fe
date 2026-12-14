@@ -10,7 +10,9 @@ function normalizeApiBaseUrl(raw?: string): string {
   return withScheme.endsWith("/api") ? withScheme : `${withScheme}/api`;
 }
 
-export const API_BASE_URL = normalizeApiBaseUrl(process.env.NEXT_PUBLIC_API_URL);
+export const API_BASE_URL = normalizeApiBaseUrl(
+  process.env.NEXT_PUBLIC_API_URL ?? "https://reneverse-be.onrender.com/api",
+);
 
 /**
  * Routes MangaDex image URLs through the backend's `GET /api/mangadex/image?url=...`
