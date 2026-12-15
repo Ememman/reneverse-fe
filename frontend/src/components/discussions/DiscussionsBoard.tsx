@@ -15,6 +15,7 @@ import Skeleton from "react-loading-skeleton";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { ReactionBar } from "@/components/reactions/ReactionBar";
 import { EmptyState, Spinner } from "@/components/ui";
+import { UserAvatar } from "@/components/UserAvatar";
 import { isApiError } from "@/lib/api/client";
 import { discussionsApi } from "@/lib/api/endpoints";
 import { timeAgo } from "@/lib/format";
@@ -463,9 +464,12 @@ export function DiscussionsBoard({ mangaId, mangaTitle, mangaCover, compact = fa
                           {thread.mangaTitle}
                         </Link>
                       ) : null}
-                      <span className="text-zinc-500">
-                        by <span className="font-medium text-zinc-300">{thread.username}</span> ·{" "}
-                        {timeAgo(thread.createdAt)}
+                      <span className="inline-flex items-center gap-1.5 text-zinc-500">
+                        <UserAvatar username={thread.username} avatarUrl={thread.avatarUrl} size="xs" />
+                        <span>
+                          by <span className="font-medium text-zinc-300">{thread.username}</span> ·{" "}
+                          {timeAgo(thread.createdAt)}
+                        </span>
                       </span>
                     </div>
 
