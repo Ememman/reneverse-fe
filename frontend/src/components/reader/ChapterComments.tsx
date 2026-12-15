@@ -12,6 +12,7 @@ import Skeleton from "react-loading-skeleton";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { ReactionBar } from "@/components/reactions/ReactionBar";
 import { Spinner } from "@/components/ui";
+import { UserAvatar } from "@/components/UserAvatar";
 import { isApiError } from "@/lib/api/client";
 import { chapterCommentsApi } from "@/lib/api/endpoints";
 import { timeAgo } from "@/lib/format";
@@ -340,9 +341,7 @@ export function ChapterComments({ chapterId, mangaId }: Props) {
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-violet-500/80 to-pink-500/80 text-xs font-bold uppercase text-white">
-              {item.username.slice(0, 1)}
-            </span>
+            <UserAvatar username={item.username} avatarUrl={item.avatarUrl} size="md" />
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span className="font-semibold text-zinc-100">{item.username}</span>
               <span className="text-zinc-500">{timeAgo(item.createdAt)}</span>
