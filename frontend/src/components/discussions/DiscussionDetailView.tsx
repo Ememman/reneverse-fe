@@ -9,6 +9,7 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { Cover } from "@/components/manga/Cover";
 import { ReactionBar } from "@/components/reactions/ReactionBar";
 import { ApiNotice, Spinner } from "@/components/ui";
+import { UserAvatar } from "@/components/UserAvatar";
 import { ApiError, isApiError } from "@/lib/api/client";
 import { discussionsApi } from "@/lib/api/endpoints";
 import { timeAgo } from "@/lib/format";
@@ -271,9 +272,12 @@ export function DiscussionDetailView({ threadId }: { threadId: string }) {
               <span className="rounded-md bg-violet-500/15 px-2 py-0.5 font-semibold capitalize text-violet-200 ring-1 ring-violet-400/30">
                 {thread.category}
               </span>
-              <span className="text-zinc-400">
-                Posted by <span className="font-semibold text-zinc-200">{thread.username}</span> ·{" "}
-                {timeAgo(thread.createdAt)}
+              <span className="inline-flex items-center gap-1.5 text-zinc-400">
+                <UserAvatar username={thread.username} avatarUrl={thread.avatarUrl} size="xs" />
+                <span>
+                  Posted by <span className="font-semibold text-zinc-200">{thread.username}</span> ·{" "}
+                  {timeAgo(thread.createdAt)}
+                </span>
               </span>
             </div>
             <h1 className="text-2xl font-black tracking-tight sm:text-3xl">{thread.title}</h1>
@@ -390,9 +394,7 @@ export function DiscussionDetailView({ threadId }: { threadId: string }) {
                 <div key={reply.id} className="rounded-xl border border-line/80 bg-surface-2/60 p-4">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 text-xs">
-                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-gradient-to-br from-violet-500/80 to-pink-500/80 text-[11px] font-bold uppercase text-white">
-                        {reply.username.slice(0, 1)}
-                      </span>
+                      <UserAvatar username={reply.username} avatarUrl={reply.avatarUrl} size="sm" />
                       <span className="font-semibold text-zinc-100">{reply.username}</span>
                       <span className="text-zinc-500">{timeAgo(reply.createdAt)}</span>
                     </div>
