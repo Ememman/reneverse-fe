@@ -4,7 +4,7 @@ import { Funnel, Layers, Magnifier, Sliders, Tag as TagIcon, Xmark } from "@grav
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { SelectDropdown, type DropdownOption } from "@/components/SelectDropdown";
-import { CONTENT_RATING_LABELS, PROVIDER_LABELS, STATUS_LABELS, TYPE_LABELS } from "@/lib/format";
+import { CONTENT_RATING_LABELS, PROVIDER_LABELS, STATUS_LABELS, TYPE_LABELS, buildBrowseHref } from "@/lib/format";
 import {
   CONTENT_RATINGS,
   MANGA_STATUSES,
@@ -50,23 +50,6 @@ const TAG_GROUPS = [
   { id: "theme", label: "Themes" },
   { id: "format", label: "Formats" },
 ] as const;
-
-function buildBrowseHref(query: MangaQuery): string {
-  const params = new URLSearchParams();
-  for (const key of ["search", "type", "status", "genre", "tags", "provider", "contentRating", "year", "sort"] as const) {
-    const value = query[key];
-    if (
-      value !== undefined &&
-      value !== "" &&
-      !(key === "sort" && value === "latest") &&
-      !(key === "provider" && value === "mangadex")
-    ) {
-      params.set(key, String(value));
-    }
-  }
-  const qs = params.toString();
-  return qs ? `/browse?${qs}` : "/browse";
-}
 
 export function BrowseFilters({
   query,
