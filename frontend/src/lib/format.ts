@@ -1,4 +1,4 @@
-import type { Chapter, ContentRating, MangaStatus, MangaType } from "@/types/api";
+import type { Chapter, ContentRating, MangaQuery, MangaStatus, MangaType } from "@/types/api";
 
 export const TYPE_LABELS: Record<MangaType, string> = {
   manga: "Manga",
@@ -80,4 +80,23 @@ export function timeAgo(iso: string | null | undefined, now: number = Date.now()
   const d = Math.round(h / 24);
   if (d < 30) return `${d}d ago`;
   return formatDate(iso);
+}
+
+/** Builds a canonical `/browse` URL, omitting default parameters. */
+export function buildBrowseHref(query: MangaQuery): string {
+  const params = new URLSearchParams();
+  for (const key of ["search", "type", "status", "genre", "tags", "provider", "contentRating", "year", "sort", "page"] as const) {
+    const value = query[key];
+    if (
+      value !== undefined &&
+      value !== "" &&
+      !(key === "page" && value === 1) &&
+      !(key === "sort" && value === "latest") &&
+      !(key === "provider" && value === "mangadex")
+    ) {
+      params.set(key, String(value));
+    }
+  }
+  const qs = params.toString();
+  return qs ? `/browse?${qs}` : "/browse";
 }

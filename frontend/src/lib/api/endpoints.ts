@@ -132,8 +132,11 @@ export const mangaApi = {
   },
 
   /** `GET /api/manga/:id/related` – similar genre recommendations */
-  async related(mangaId: string, limit = 6): Promise<Manga[]> {
-    const raw = await apiRequest<unknown>(`/manga/${encodeURIComponent(mangaId)}/related`, { query: { limit } });
+  async related(mangaId: string, limit = 6, token?: string | null): Promise<Manga[]> {
+    const raw = await apiRequest<unknown>(`/manga/${encodeURIComponent(mangaId)}/related`, {
+      token,
+      query: { limit },
+    });
     return normalizeList<Manga>(raw, limit).data;
   },
 
@@ -143,13 +146,13 @@ export const mangaApi = {
   },
 
   /** `GET /api/manga/:id` (MangaDex UUID) */
-  getById(id: string): Promise<Manga> {
-    return apiRequest<Manga>(`/manga/${encodeURIComponent(id)}`);
+  getById(id: string, token?: string | null): Promise<Manga> {
+    return apiRequest<Manga>(`/manga/${encodeURIComponent(id)}`, { token });
   },
 
   /** `GET /api/manga/:id/chapters` (MangaDex UUID) → `{ mangaId, total, chapters }` */
-  async chapters(mangaId: string): Promise<Chapter[]> {
-    const raw = await apiRequest<unknown>(`/manga/${encodeURIComponent(mangaId)}/chapters`);
+  async chapters(mangaId: string, token?: string | null): Promise<Chapter[]> {
+    const raw = await apiRequest<unknown>(`/manga/${encodeURIComponent(mangaId)}/chapters`, { token });
     if (raw && typeof raw === "object" && Array.isArray((raw as { chapters?: unknown }).chapters)) {
       return (raw as { chapters: Chapter[] }).chapters;
     }
