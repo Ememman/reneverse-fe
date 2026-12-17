@@ -1,14 +1,13 @@
-import { ArrowLeft, ArrowRight, Magnifier } from "@gravity-ui/icons";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import Skeleton from "react-loading-skeleton";
 import { BrowseFilters } from "@/components/browse/BrowseFilters";
-import { MangaGrid, MangaGridSkeleton } from "@/components/manga/MangaCard";
+import { BrowseResults } from "@/components/browse/BrowseResults";
+import { MangaGridSkeleton } from "@/components/manga/MangaCard";
 import { FadeIn } from "@/components/Motion";
-import { ApiNotice, EmptyState } from "@/components/ui";
 import { load } from "@/lib/api/client";
 import { genresApi, mangaApi } from "@/lib/api/endpoints";
+import { buildBrowseHref } from "@/lib/format";
 import {
   CONTENT_RATINGS,
   MANGA_STATUSES,
@@ -57,31 +56,13 @@ function parseQuery(sp: SearchParams): MangaQuery {
   };
 }
 
-function hrefWith(query: MangaQuery, patch: Partial<MangaQuery>): string {
-  const merged = { ...query, ...patch };
-  const params = new URLSearchParams();
-  for (const key of ["search", "type", "status", "genre", "tags", "provider", "contentRating", "year", "sort", "page"] as const) {
-    const value = merged[key];
-    if (
-      value !== undefined &&
-      value !== "" &&
-      !(key === "page" && value === 1) &&
-      !(key === "sort" && value === "latest") &&
-      !(key === "provider" && value === "mangadex")
-    )
-      params.set(key, String(value));
-  }
-  const qs = params.toString();
-  return qs ? `/browse?${qs}` : "/browse";
-}
-
 async function FiltersSection({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const query = parseQuery(await searchParams);
   const genres = await load(genresApi.list);
 
   return (
     <BrowseFilters
-      key={hrefWith(query, {})}
+      key={buildBrowseHref(query)}
       query={query}
       genres={genres.ok ? genres.data : []}
       genresAvailable={genres.ok}
@@ -91,56 +72,8 @@ async function FiltersSection({ searchParams }: { searchParams: Promise<SearchPa
 
 async function Results({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const query = parseQuery(await searchParams);
-  const result = await load(() => mangaApi.list(query));
-
-  if (!result.ok) return <ApiNotice kind={result.error.kind} message={result.error.message} feature="Browsing the catalog" />;
-
-  const { data, meta } = result.data;
-  if (data.length === 0) {
-    return (
-      <EmptyState
-        icon={<Magnifier className="h-6 w-6" />}
-        title="No series match your filters"
-        description={query.search ? `Nothing found for “${query.search}”. Try a different title or clear filters.` : "Try clearing some filters."}
-        action={
-          <Link href="/browse" className="btn btn-ghost mt-2">
-            Clear filters
-          </Link>
-        }
-      />
-    );
-  }
-
-  return (
-    <div className="space-y-8">
-      <p className="text-sm text-zinc-400">
-        {meta.total} series found
-        {query.search ? (
-          <>
-            {" "}for <span className="font-medium text-zinc-200">“{query.search}”</span>
-          </>
-        ) : null}
-      </p>
-      <MangaGrid items={data} />
-      {meta.totalPages > 1 ? (
-        <nav className="flex items-center justify-center gap-2" aria-label="Pagination">
-          {meta.page > 1 ? (
-            <Link href={hrefWith(query, { page: meta.page - 1 })} className="btn btn-ghost">
-              <ArrowLeft className="h-4 w-4" /> Prev
-            </Link>
-          ) : null}
-          <span className="px-3 text-sm text-zinc-400">
-            Page {meta.page} of {meta.totalPages}
-          </span>
-          {meta.page < meta.totalPages ? (
-            <Link href={hrefWith(query, { page: meta.page + 1 })} className="btn btn-ghost">
-              Next <ArrowRight className="h-4 w-4" />
-            </Link>
-          ) : null}
-        </nav>
-      ) : null}
-    </div>
-  );
+  const initialResult = await load(() => mangaApi.list(query));
+  return <BrowseResults query={query} initialResult={initialResult} />;
 }
 
 function FiltersSkeleton() {
