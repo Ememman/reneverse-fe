@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { ErrorShake } from "@/components/HighCraftMotion";
 import { ReneverseLogo } from "@/components/ReneverseLogo";
 import { Spinner } from "@/components/ui";
 import { isApiError } from "@/lib/api/client";
@@ -34,6 +35,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const [values, setValues] = useState<RegisterPayload>({ username: "", email: "", password: "" });
   const [errors, setErrors] = useState<FieldErrors<RegisterPayload>>({});
   const [general, setGeneral] = useState<string[]>([]);
+  const [shakeSeq, setShakeSeq] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
@@ -58,6 +60,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
     const clientErrors = isRegister ? validateRegister(values) : validateLogin(values);
     if (Object.keys(clientErrors).length) {
       setErrors(clientErrors);
+      setShakeSeq((n) => n + 1);
       return;
     }
 
@@ -68,6 +71,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       router.replace(safeNext());
       router.refresh();
     } catch (error) {
+      setShakeSeq((n) => n + 1);
       if (isApiError(error)) {
         if (error.kind === "conflict") {
           const field: keyof RegisterPayload = /email/i.test(error.message) ? "email" : "username";
@@ -113,11 +117,12 @@ export function AuthForm({ mode }: { mode: Mode }) {
 
         <AnimatePresence>
           {general.length ? (
-            <motion.div
-              role="alert"
-              initial={{ opacity: 0, y: -6, height: 0 }}
-              animate={{ opacity: 1, y: 0, height: "auto" }}
-              exit={{ opacity: 0, y: -6, height: 0 }}
+            <ErrorShake shakeKey={shakeSeq}>
+              <motion.div
+                role="alert"
+                initial={{ opacity: 0, y: -6, height: 0 }}
+                animate={{ opacity: 1, y: 0, height: "auto" }}
+                exit={{ opacity: 0, y: -6, height: 0 }}
               className="mb-4 overflow-hidden rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200"
             >
               <div className="flex items-start gap-2.5">
@@ -126,9 +131,10 @@ export function AuthForm({ mode }: { mode: Mode }) {
                   {general.map((m) => (
                     <p key={m}>{m}</p>
                   ))}
+                  </div>
                 </div>
-              </div>
-            </motion.div>
+              </motion.div>
+            </ErrorShake>
           ) : null}
         </AnimatePresence>
 

@@ -129,10 +129,11 @@ export function SelectDropdown({
             id={listboxId}
             role="listbox"
             aria-label={ariaLabel}
-            initial={{ opacity: 0, y: -6, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -6, scale: 0.98 }}
-            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+            initial={{ opacity: 0, y: -8, scaleY: 0.88, scaleX: 0.96, filter: "blur(4px)" }}
+            animate={{ opacity: 1, y: 0, scaleY: 1, scaleX: 1, filter: "blur(0px)" }}
+            exit={{ opacity: 0, y: -6, scaleY: 0.9, scaleX: 0.97, filter: "blur(4px)" }}
+            transition={{ type: "spring", stiffness: 480, damping: 30 }}
+            style={{ transformOrigin: "top center" }}
             className={`absolute z-50 mt-2 max-h-64 min-w-full overflow-y-auto rounded-xl border border-line/90 bg-[#141420]/95 p-1.5 shadow-2xl shadow-black/60 backdrop-blur-xl ${
               align === "right" ? "right-0" : "left-0"
             } ${menuClassName}`}

@@ -1,8 +1,8 @@
-import { ArrowRight } from "@gravity-ui/icons";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import Skeleton from "react-loading-skeleton";
+import { LearnMoreLink } from "@/components/HighCraftMotion";
 import { HomeHero } from "@/components/HomeHero";
 import { ContinueReading } from "@/components/library/ContinueReading";
 import { MangaGrid, MangaGridSkeleton } from "@/components/manga/MangaCard";
@@ -53,11 +53,7 @@ async function CompletedSection() {
       <SectionHeading
         title="Completed Series"
         subtitle="Binge from start to finish."
-        action={
-          <Link href="/browse?status=completed" className="inline-flex items-center gap-1 text-sm font-medium text-violet-300 hover:underline">
-            View all <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        }
+        action={<LearnMoreLink href="/browse?status=completed">View all</LearnMoreLink>}
       />
       <MangaGrid items={result.data.data} />
     </section>
@@ -124,11 +120,7 @@ export default function HomePage() {
         <SectionHeading
           title="Latest Updates"
           subtitle="Freshly updated series."
-          action={
-            <Link href="/browse" className="inline-flex items-center gap-1 text-sm font-medium text-violet-300 hover:underline">
-              Browse all <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          }
+          action={<LearnMoreLink href="/browse">Browse all</LearnMoreLink>}
         />
         <Suspense fallback={<MangaGridSkeleton count={12} />}>
           <LatestSection />

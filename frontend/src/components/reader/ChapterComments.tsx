@@ -10,6 +10,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import Skeleton from "react-loading-skeleton";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { AnimatedCheckbox, AnimatedNumber } from "@/components/HighCraftMotion";
 import { ReactionBar } from "@/components/reactions/ReactionBar";
 import { Spinner } from "@/components/ui";
 import { UserAvatar } from "@/components/UserAvatar";
@@ -496,7 +497,7 @@ export function ChapterComments({ chapterId, mangaId }: Props) {
           <Comment className="h-5 w-5 text-violet-300" />
           <h2 className="text-lg font-bold">Chapter Comments</h2>
           <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-semibold text-zinc-300">
-            {totalCount}
+            <AnimatedNumber value={totalCount} />
           </span>
         </div>
 
@@ -527,15 +528,11 @@ export function ChapterComments({ chapterId, mangaId }: Props) {
             className="input resize-none text-sm"
           />
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <label className="flex cursor-pointer items-center gap-2 text-xs text-zinc-400">
-              <input
-                type="checkbox"
-                checked={isSpoiler}
-                onChange={(e) => setIsSpoiler(e.target.checked)}
-                className="accent-violet-500"
-              />
-              Mark as spoiler
-            </label>
+            <AnimatedCheckbox
+              checked={isSpoiler}
+              onChange={setIsSpoiler}
+              label="Mark as spoiler"
+            />
             <div className="flex items-center gap-3">
               <span className="text-xs text-zinc-500">{draft.length}/1500</span>
               <button

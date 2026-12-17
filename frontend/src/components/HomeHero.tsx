@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { CardStackHover, TextReveal } from "@/components/HighCraftMotion";
 import { ReneverseLogo } from "@/components/ReneverseLogo";
 import { Spinner } from "@/components/ui";
 import { mangaApi } from "@/lib/api/endpoints";
@@ -57,14 +58,12 @@ export function HomeHero() {
             Reneverse Library
           </motion.p>
 
-          <motion.h1
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.48, delay: 0.14, ease: EASE }}
-            className="mt-4 text-4xl font-black tracking-tight sm:text-5xl"
-          >
-            Read <span className="text-gradient">manhwa</span>, manga &amp; manhua — all in one place.
-          </motion.h1>
+          <h1 className="mt-4 text-4xl font-black tracking-tight sm:text-5xl">
+            <TextReveal delay={0.1}>
+              Read <span className="shimmer-text">manhwa</span>, manga &amp;
+            </TextReveal>
+            <TextReveal delay={0.2}>manhua — all in one place.</TextReveal>
+          </h1>
 
           <motion.p
             initial={{ opacity: 0, y: 10 }}
@@ -122,10 +121,33 @@ export function HomeHero() {
           initial={{ opacity: 0, scale: 0.85 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.6, delay: 0.18, ease: EASE }}
-          className="hidden h-44 w-44 shrink-0 lg:block"
-          aria-hidden
+          className="hidden shrink-0 flex-col items-center gap-5 lg:flex"
         >
-          <ReneverseLogo animated />
+          <div className="h-36 w-36" aria-hidden>
+            <ReneverseLogo animated />
+          </div>
+          <CardStackHover
+            cards={[
+              {
+                id: "manhwa",
+                title: "Korean Manhwa",
+                subtitle: "Full-color Webtoons",
+                accent: "bg-gradient-to-br from-violet-600/80 to-indigo-900/90",
+              },
+              {
+                id: "manga",
+                title: "Japanese Manga",
+                subtitle: "MangaDex & AniList",
+                accent: "bg-gradient-to-br from-fuchsia-600/85 to-violet-900/90",
+              },
+              {
+                id: "manhua",
+                title: "Manhua & Comics",
+                subtitle: "Multi-source Catalog",
+                accent: "bg-gradient-to-br from-pink-600/80 to-purple-950/90",
+              },
+            ]}
+          />
         </motion.div>
       </div>
     </motion.section>

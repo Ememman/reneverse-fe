@@ -3,6 +3,8 @@
 import { Shield } from "@gravity-ui/icons";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { AnimatedCheckbox, ErrorShake, SuccessCheck } from "@/components/HighCraftMotion";
+import { useToast } from "@/components/ToastProvider";
 import { Spinner } from "@/components/ui";
 import { isApiError } from "@/lib/api/client";
 import { contentPreferencesApi } from "@/lib/api/endpoints";
@@ -11,6 +13,8 @@ import { CONTENT_RATINGS, type ContentRating, type UserContentPreferences } from
 
 export function ContentPreferencesCard() {
   const { token, user } = useAuth();
+  const { showToast } = useToast();
+  const [errorSeq, setErrorSeq] = useState(0);
   const [prefs, setPrefs] = useState<UserContentPreferences>({
     maxContentRating: user?.contentPreferences?.maxContentRating ?? "teen",
     showAdultContent: user?.contentPreferences?.showAdultContent ?? false,
@@ -60,7 +64,9 @@ export function ContentPreferencesCard() {
       setPrefs(updated);
       setBirthYearInput(updated.birthYear ? String(updated.birthYear) : "");
       setMessage("Content preferences saved.");
+      showToast("Content preferences saved");
     } catch (err) {
+      setErrorSeq((n) => n + 1);
       setError(isApiError(err) ? err.message : "Could not save content preferences.");
     } finally {
       setSaving(false);
@@ -119,37 +125,38 @@ export function ContentPreferencesCard() {
       </div>
 
       <div className="space-y-2.5 text-sm">
-        <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-line/80 bg-surface-2/60 px-4 py-3">
-          <div>
-            <p className="font-medium text-zinc-100">Blur mature &amp; adult thumbnails</p>
-            <p className="text-xs text-zinc-400">Softly blurs 17+ and 18+ covers in grids until hovered.</p>
-          </div>
-          <input
-            type="checkbox"
+        <div className="rounded-xl border border-line/80 bg-surface-2/60 px-4 py-3">
+          <AnimatedCheckbox
             checked={prefs.blurMatureCovers}
-            onChange={(e) => setPrefs((p) => ({ ...p, blurMatureCovers: e.target.checked }))}
-            className="h-4 w-4 accent-violet-500"
+            onChange={(checked) => setPrefs((p) => ({ ...p, blurMatureCovers: checked }))}
+            label="Blur mature & adult thumbnails"
+            description="Softly blurs 17+ and 18+ covers in grids until hovered."
+            className="w-full"
           />
-        </label>
+        </div>
 
-        <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-line/80 bg-surface-2/60 px-4 py-3">
-          <div>
-            <p className="font-medium text-zinc-100">Allow Adult (18+) content</p>
-            <p className="text-xs text-zinc-400">
-              Hidden by default. Requires server-side 18+ age verification above.
-            </p>
-          </div>
-          <input
-            type="checkbox"
+        <div className="rounded-xl border border-line/80 bg-surface-2/60 px-4 py-3">
+          <AnimatedCheckbox
             checked={prefs.showAdultContent}
-            onChange={(e) => setPrefs((p) => ({ ...p, showAdultContent: e.target.checked }))}
-            className="h-4 w-4 accent-violet-500"
+            onChange={(checked) => setPrefs((p) => ({ ...p, showAdultContent: checked }))}
+            label="Allow Adult (18+) content"
+            description="Hidden by default. Requires server-side 18+ age verification above."
+            className="w-full"
           />
-        </label>
+        </div>
       </div>
 
-      {error ? <p className="text-xs text-rose-300">{error}</p> : null}
-      {message ? <p className="text-xs text-emerald-300">{message}</p> : null}
+      {error ? (
+        <ErrorShake shakeKey={errorSeq}>
+          <p className="text-xs text-rose-300">{error}</p>
+        </ErrorShake>
+      ) : null}
+      {message ? (
+        <p className="inline-flex items-center gap-1.5 text-xs text-emerald-300">
+          <SuccessCheck className="h-3.5 w-3.5 text-emerald-400" />
+          {message}
+        </p>
+      ) : null}
 
       <div className="flex justify-end">
         <button type="submit" disabled={saving} className="btn btn-primary cursor-pointer !px-5 !py-2 text-xs">
