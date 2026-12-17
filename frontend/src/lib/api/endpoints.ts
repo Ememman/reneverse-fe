@@ -160,13 +160,13 @@ export const mangaApi = {
   },
 
   /** `GET /api/chapters/:id` (MangaDex Chapter UUID) */
-  chapterDetail(chapterId: string): Promise<Chapter> {
-    return apiRequest<Chapter>(`/chapters/${encodeURIComponent(chapterId)}`);
+  chapterDetail(chapterId: string, token?: string | null): Promise<Chapter> {
+    return apiRequest<Chapter>(`/chapters/${encodeURIComponent(chapterId)}`, { token });
   },
 
   /** `GET /api/chapters/:id/navigation` (MangaDex Chapter UUID) */
-  chapterNavigation(chapterId: string): Promise<ChapterNavigation> {
-    return apiRequest<ChapterNavigation>(`/chapters/${encodeURIComponent(chapterId)}/navigation`);
+  chapterNavigation(chapterId: string, token?: string | null): Promise<ChapterNavigation> {
+    return apiRequest<ChapterNavigation>(`/chapters/${encodeURIComponent(chapterId)}/navigation`, { token });
   },
 
   /** `GET /api/chapters/:id/pages` (public or authenticated) */
