@@ -3,6 +3,7 @@
 import { Magnifier, Plus, ThumbsUp, ThumbsUpFill } from "@gravity-ui/icons";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { AnimatedNumber } from "@/components/HighCraftMotion";
 import { EMOJI_CATEGORIES, QUICK_REACTIONS, getEmojiLabel } from "./emoji-data";
 
 interface ReactionBarProps {
@@ -518,7 +519,7 @@ export function ReactionBar({
             >
               <HoverPillTooltip label={pillTooltip} visible={hoveredKey === key} />
               <span className="text-sm leading-none">{emoji}</span>
-              <span className="tabular-nums text-[11px]">{users.length}</span>
+              <AnimatedNumber value={users.length} className="text-[11px]" />
             </motion.button>
           );
         })}

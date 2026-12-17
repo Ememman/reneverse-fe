@@ -1,8 +1,8 @@
 "use client";
 
-import { motion } from "framer-motion";
 import Link from "next/link";
 import Skeleton from "react-loading-skeleton";
+import { TiltCard } from "@/components/HighCraftMotion";
 import { Cover } from "@/components/manga/Cover";
 import { StaggerContainer, StaggerItem } from "@/components/Motion";
 import {
@@ -24,7 +24,7 @@ export function MangaCard({ manga, priority = false }: { manga: Manga; priority?
   const isMature = manga.contentRating === "mature_17_plus" || manga.contentRating === "adult_18_plus";
 
   return (
-    <motion.div whileHover={{ y: -4 }} transition={{ type: "spring", stiffness: 360, damping: 24 }}>
+    <TiltCard>
       <Link href={`/manga/${encodeURIComponent(manga.id)}`} className="group flex flex-col gap-2">
         <div className="relative overflow-hidden rounded-xl">
           <Cover
@@ -81,7 +81,7 @@ export function MangaCard({ manga, priority = false }: { manga: Manga; priority?
           ) : null}
         </div>
       </Link>
-    </motion.div>
+    </TiltCard>
   );
 }
 
@@ -102,7 +102,7 @@ export function MangaGridSkeleton({ count = 12 }: { count?: number }) {
     <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
       {Array.from({ length: count }, (_, i) => (
         <div key={i} className="space-y-2">
-          <div className="aspect-[3/4] overflow-hidden rounded-xl">
+          <div className="organic-shimmer aspect-[3/4] overflow-hidden rounded-xl">
             <Skeleton height="100%" borderRadius={12} />
           </div>
           <Skeleton width="82%" height={14} />

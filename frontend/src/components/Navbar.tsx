@@ -17,6 +17,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import Skeleton from "react-loading-skeleton";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { DissolveClearButton } from "@/components/HighCraftMotion";
 import { Cover } from "@/components/manga/Cover";
 import { ReneverseLogo } from "@/components/ReneverseLogo";
 import { mangaApi } from "@/lib/api/endpoints";
@@ -223,11 +224,25 @@ export function Navbar() {
                 setSearchOpen(true);
               }}
               placeholder="Search titles…"
-              className="input !py-2 !pl-9 !pr-9"
+              className="input !py-2 !pl-9 !pr-14"
             />
-            <kbd className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border border-line bg-surface px-1.5 py-0.5 font-mono text-[10px] text-zinc-500 sm:inline-block">
-              /
-            </kbd>
+            <div className="absolute right-2.5 top-1/2 flex -translate-y-1/2 items-center gap-1.5">
+              <DissolveClearButton
+                visible={searchValue.length > 0}
+                onClear={() => {
+                  setSearchValue("");
+                  setSearchResults([]);
+                  setSearchOpen(false);
+                  searchRef.current?.focus();
+                }}
+                ariaLabel="Clear search"
+              />
+              {!searchValue ? (
+                <kbd className="pointer-events-none hidden rounded border border-line bg-surface px-1.5 py-0.5 font-mono text-[10px] text-zinc-500 sm:inline-block">
+                  /
+                </kbd>
+              ) : null}
+            </div>
           </form>
 
           <AnimatePresence>
