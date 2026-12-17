@@ -1,4 +1,4 @@
-import type { Chapter, ContentRating, MangaQuery, MangaStatus, MangaType } from "@/types/api";
+import type { Chapter, ChapterNavigation, ContentRating, Manga, MangaQuery, MangaStatus, MangaType } from "@/types/api";
 
 export const TYPE_LABELS: Record<MangaType, string> = {
   manga: "Manga",
@@ -99,4 +99,38 @@ export function buildBrowseHref(query: MangaQuery): string {
   }
   const qs = params.toString();
   return qs ? `/browse?${qs}` : "/browse";
+}
+
+/** Builds normalized navigation & chapter list props for `ChapterReader`. */
+export function buildChapterReaderProps(
+  manga: Manga,
+  chapter: Chapter,
+  chapterList: Chapter[] | null,
+  nav: ChapterNavigation | null,
+) {
+  const ordered = sortChapters(chapterList ?? manga.chapters ?? [chapter], "asc");
+  const all = ordered.map((c) => ({
+    id: c.id,
+    chapterNumber: c.chapterNumber,
+    title: c.title,
+  }));
+  if (!all.some((c) => c.id === chapter.id)) {
+    all.push({ id: chapter.id, chapterNumber: chapter.chapterNumber, title: chapter.title });
+  }
+
+  const index = all.findIndex((c) => c.id === chapter.id);
+  const prev =
+    (nav?.prevChapter ?? chapter.prevChapter) ??
+    (index > 0 ? all[index - 1] : null);
+  const next =
+    (nav?.nextChapter ?? chapter.nextChapter) ??
+    (index >= 0 && index < all.length - 1 ? all[index + 1] : null);
+
+  return {
+    manga: { id: manga.id, title: manga.title, coverImage: manga.coverImage },
+    chapter,
+    chapters: all,
+    prev,
+    next,
+  };
 }
