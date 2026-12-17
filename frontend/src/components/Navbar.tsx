@@ -88,7 +88,7 @@ function NavLinksStatic({ variant }: { variant: "desktop" | "mobile" }) {
 
 export function Navbar() {
   const router = useRouter();
-  const { status, user, logout } = useAuth();
+  const { status, user, token, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchValue, setSearchValue] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
@@ -139,7 +139,7 @@ export function Navbar() {
     const timer = window.setTimeout(() => {
       setSearching(true);
       mangaApi
-        .list({ search: q, limit: 5 })
+        .list({ search: q, limit: 5 }, token)
         .then((res) => {
           if (!cancelled) {
             setSearchResults(res.data);
@@ -157,7 +157,7 @@ export function Navbar() {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [searchValue]);
+  }, [searchValue, token]);
 
   useEffect(() => {
     if (!menuOpen) return;
