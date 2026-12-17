@@ -8,6 +8,7 @@ import { useToast } from "@/components/ToastProvider";
 import { Spinner } from "@/components/ui";
 import { isApiError } from "@/lib/api/client";
 import { contentPreferencesApi } from "@/lib/api/endpoints";
+import { sessionStore } from "@/lib/auth/session-store";
 import { CONTENT_RATING_LABELS } from "@/lib/format";
 import { CONTENT_RATINGS, type ContentRating, type UserContentPreferences } from "@/types/api";
 
@@ -62,6 +63,9 @@ export function ContentPreferencesCard() {
         birthYear: parsedYear && Number.isInteger(parsedYear) ? parsedYear : undefined,
       });
       setPrefs(updated);
+      if (user) {
+        sessionStore.set({ token, user: { ...user, contentPreferences: updated } });
+      }
       setBirthYearInput(updated.birthYear ? String(updated.birthYear) : "");
       setMessage("Content preferences saved.");
       showToast("Content preferences saved");
