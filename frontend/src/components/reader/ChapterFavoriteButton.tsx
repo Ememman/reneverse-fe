@@ -5,6 +5,8 @@ import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { ConfettiBurst, IconSwap, TextSwap } from "@/components/HighCraftMotion";
+import { useToast } from "@/components/ToastProvider";
 import { Spinner } from "@/components/ui";
 import { isApiError } from "@/lib/api/client";
 import { chapterFavoritesApi } from "@/lib/api/endpoints";
@@ -36,6 +38,7 @@ export function ChapterFavoriteButton({
 }: Props) {
   const router = useRouter();
   const { status, token, clearSession } = useAuth();
+  const { showToast } = useToast();
   const shouldFetch = externalFavorited === undefined;
   const { data, loading } = useAuthedQuery(
     shouldFetch ? `chapter-favorites:${mangaId}` : "chapter-favorites:noop",
@@ -43,6 +46,7 @@ export function ChapterFavoriteButton({
   );
   const [override, setOverride] = useState<boolean | null>(null);
   const [pending, setPending] = useState(false);
+  const [burstKey, setBurstKey] = useState(0);
 
   const serverValue =
     externalFavorited !== undefined
@@ -72,8 +76,11 @@ export function ChapterFavoriteButton({
           chapterNumber,
           chapterTitle: chapterTitle ?? null,
         });
+        setBurstKey((k) => k + 1);
+        showToast(`Saved Chapter ${chapterNumber} to favorites`);
       } else {
         await chapterFavoritesApi.remove(token, chapterId);
+        showToast("Removed chapter from favorites", "info");
       }
       onChanged?.(next);
     } catch (err) {
@@ -93,18 +100,19 @@ export function ChapterFavoriteButton({
         disabled={pending}
         title={favorited ? "Remove chapter from favorites" : "Add chapter to favorites"}
         aria-label={favorited ? "Remove chapter from favorites" : "Add chapter to favorites"}
-        className={`flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg transition ${
+        className={`relative flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg transition ${
           favorited
             ? "bg-pink-500/15 text-pink-400 hover:bg-pink-500/25"
             : "text-zinc-500 hover:bg-white/10 hover:text-pink-300"
         }`}
       >
+        <ConfettiBurst burstKey={burstKey} />
         {pending ? (
           <Spinner className="h-3.5 w-3.5" />
-        ) : favorited ? (
-          <HeartFill className="h-4 w-4" />
         ) : (
-          <Heart className="h-4 w-4" />
+          <IconSwap activeKey={favorited ? "fav" : "unfav"}>
+            {favorited ? <HeartFill className="h-4 w-4" /> : <Heart className="h-4 w-4" />}
+          </IconSwap>
         )}
       </motion.button>
     );
@@ -118,20 +126,21 @@ export function ChapterFavoriteButton({
       disabled={pending || (shouldFetch && status === "authenticated" && loading)}
       title={favorited ? "Remove chapter from favorites" : "Add chapter to favorites"}
       aria-label={favorited ? "Remove chapter from favorites" : "Add chapter to favorites"}
-      className={`btn cursor-pointer !px-3 !py-2 text-xs ${
+      className={`btn relative cursor-pointer !px-3 !py-2 text-xs ${
         favorited
           ? "border border-pink-500/50 bg-pink-500/15 text-pink-200 hover:bg-pink-500/25"
           : "btn-ghost"
       }`}
     >
+      <ConfettiBurst burstKey={burstKey} />
       {pending ? (
         <Spinner className="h-3.5 w-3.5" />
-      ) : favorited ? (
-        <HeartFill className="h-3.5 w-3.5 text-pink-400" />
       ) : (
-        <Heart className="h-3.5 w-3.5" />
+        <IconSwap activeKey={favorited ? "fav" : "unfav"}>
+          {favorited ? <HeartFill className="h-3.5 w-3.5 text-pink-400" /> : <Heart className="h-3.5 w-3.5" />}
+        </IconSwap>
       )}
-      <span>{favorited ? "Favorited" : "Favorite chapter"}</span>
+      <TextSwap text={favorited ? "Favorited" : "Favorite chapter"} />
     </motion.button>
   );
 }

@@ -5,6 +5,8 @@ import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { ConfettiBurst, IconSwap, TextSwap } from "@/components/HighCraftMotion";
+import { useToast } from "@/components/ToastProvider";
 import { Spinner } from "@/components/ui";
 import { isApiError } from "@/lib/api/client";
 import { bookmarksApi } from "@/lib/api/endpoints";
@@ -14,10 +16,12 @@ import { useAuthedQuery } from "@/lib/hooks/useAuthedQuery";
 export function BookmarkButton({ mangaId }: { mangaId: string }) {
   const router = useRouter();
   const { status, token, clearSession } = useAuth();
+  const { showToast } = useToast();
   const { data, error, loading } = useAuthedQuery("bookmarks:list", bookmarksApi.list);
   const [override, setOverride] = useState<boolean | null>(null);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [burstKey, setBurstKey] = useState(0);
 
   const serverValue = data?.some((b) => b.mangaId === mangaId) ?? false;
   const bookmarked = override ?? serverValue;
@@ -33,8 +37,14 @@ export function BookmarkButton({ mangaId }: { mangaId: string }) {
     const next = !bookmarked;
     setOverride(next);
     try {
-      if (next) await bookmarksApi.add(token, mangaId);
-      else await bookmarksApi.remove(token, mangaId);
+      if (next) {
+        await bookmarksApi.add(token, mangaId);
+        setBurstKey((k) => k + 1);
+        showToast("Added to your bookmarks");
+      } else {
+        await bookmarksApi.remove(token, mangaId);
+        showToast("Removed from bookmarks", "info");
+      }
     } catch (e) {
       setOverride(!next);
       if (isApiError(e)) {
@@ -55,25 +65,23 @@ export function BookmarkButton({ mangaId }: { mangaId: string }) {
         onClick={toggle}
         disabled={pending || (status === "authenticated" && (loading || unavailable))}
         title={unavailable ? "Bookmarks endpoint not available yet" : undefined}
-        className={`btn cursor-pointer !px-5 !py-3 ${
+        className={`btn relative cursor-pointer !px-5 !py-3 ${
           bookmarked ? "border border-pink-500/50 bg-pink-500/15 text-pink-200 hover:bg-pink-500/25" : "btn-ghost"
         }`}
       >
+        <ConfettiBurst burstKey={burstKey} />
         {pending || (status === "authenticated" && loading) ? (
           <Spinner className="h-4 w-4" />
-        ) : bookmarked ? (
-          <motion.span
-            key="filled"
-            initial={{ scale: 0.6 }}
-            animate={{ scale: 1 }}
-            transition={{ type: "spring", stiffness: 500, damping: 18 }}
-          >
-            <HeartFill className="h-4 w-4 text-pink-400" />
-          </motion.span>
         ) : (
-          <Heart className="h-4 w-4" />
+          <IconSwap activeKey={bookmarked ? "filled" : "empty"}>
+            {bookmarked ? (
+              <HeartFill className="h-4 w-4 text-pink-400" />
+            ) : (
+              <Heart className="h-4 w-4" />
+            )}
+          </IconSwap>
         )}
-        {bookmarked ? "Bookmarked" : "Bookmark"}
+        <TextSwap text={bookmarked ? "Bookmarked" : "Bookmark"} />
       </motion.button>
       {message ? <span className="text-xs text-rose-300">{message}</span> : null}
     </div>

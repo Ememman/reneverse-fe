@@ -13,6 +13,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import Skeleton from "react-loading-skeleton";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { AvatarGroupHover, GooeyPlusMenu } from "@/components/HighCraftMotion";
 import { ReactionBar } from "@/components/reactions/ReactionBar";
 import { EmptyState, Spinner } from "@/components/ui";
 import { UserAvatar } from "@/components/UserAvatar";
@@ -238,13 +239,28 @@ export function DiscussionsBoard({ mangaId, mangaTitle, mangaCover, compact = fa
 
   const currentUserId = user ? String(user.id) : null;
 
+  // Unique active contributors for #8 Avatar group hover
+  const activeContributors = Array.from(
+    new Map(
+      threads.map((t) => [
+        t.userId,
+        { id: t.userId, username: t.username, avatarUrl: t.avatarUrl },
+      ]),
+    ).values(),
+  );
+
   return (
     <section className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className={compact ? "text-xl font-bold" : "text-3xl font-black tracking-tight"}>
-            {mangaId ? "Series Discussions" : "Community Discussions"}
-          </h2>
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className={compact ? "text-xl font-bold" : "text-3xl font-black tracking-tight"}>
+              {mangaId ? "Series Discussions" : "Community Discussions"}
+            </h2>
+            {activeContributors.length > 0 ? (
+              <AvatarGroupHover users={activeContributors} max={5} />
+            ) : null}
+          </div>
           <p className="mt-0.5 text-sm text-zinc-400">
             {mangaId
               ? `Theories, reviews, and conversations about ${mangaTitle ?? "this series"}.`
@@ -259,14 +275,49 @@ export function DiscussionsBoard({ mangaId, mangaTitle, mangaCover, compact = fa
             </Link>
           ) : null}
           {status === "authenticated" ? (
-            <button
-              type="button"
-              onClick={() => setComposerOpen((v) => !v)}
-              className="btn btn-primary cursor-pointer !px-4 !py-2 text-xs"
-            >
-              {composerOpen ? <Xmark className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-              {composerOpen ? "Close" : "Start discussion"}
-            </button>
+            composerOpen ? (
+              <button
+                type="button"
+                onClick={() => setComposerOpen(false)}
+                className="btn btn-primary cursor-pointer !px-4 !py-2 text-xs"
+              >
+                <Xmark className="h-4 w-4" />
+                Close
+              </button>
+            ) : (
+              <GooeyPlusMenu
+                ariaLabel="Start a new discussion"
+                actions={[
+                  {
+                    id: "general",
+                    label: "General",
+                    icon: <Comments className="h-3.5 w-3.5" />,
+                    onClick: () => {
+                      setNewCategory("general");
+                      setComposerOpen(true);
+                    },
+                  },
+                  {
+                    id: "theory",
+                    label: "Theory",
+                    icon: <Comment className="h-3.5 w-3.5" />,
+                    onClick: () => {
+                      setNewCategory("theory");
+                      setComposerOpen(true);
+                    },
+                  },
+                  {
+                    id: "review",
+                    label: "Review",
+                    icon: <Plus className="h-3.5 w-3.5" />,
+                    onClick: () => {
+                      setNewCategory("review");
+                      setComposerOpen(true);
+                    },
+                  },
+                ]}
+              />
+            )
           ) : (
             <Link
               href={`/login?next=${encodeURIComponent(mangaId ? `/manga/${mangaId}` : "/discussions")}`}
