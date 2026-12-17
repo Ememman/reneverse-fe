@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import Skeleton from "react-loading-skeleton";
-import { useAuth } from "@/components/auth/AuthProvider";
 import { TiltCard } from "@/components/HighCraftMotion";
 import { Cover } from "@/components/manga/Cover";
 import { StaggerContainer, StaggerItem } from "@/components/Motion";
@@ -18,13 +17,11 @@ import {
 import type { Manga } from "@/types/api";
 
 export function MangaCard({ manga, priority = false }: { manga: Manga; priority?: boolean }) {
-  const { user } = useAuth();
   const latest = manga.chapters?.length
     ? [...manga.chapters].sort((a, b) => Number(b.sortOrder) - Number(a.sortOrder))[0]
     : undefined;
 
   const isMature = manga.contentRating === "mature_17_plus" || manga.contentRating === "adult_18_plus";
-  const shouldBlurMature = isMature && (user?.contentPreferences?.blurMatureCovers ?? true);
 
   return (
     <TiltCard>
@@ -35,7 +32,7 @@ export function MangaCard({ manga, priority = false }: { manga: Manga; priority?
             title={manga.title}
             priority={priority}
             className={`aspect-[3/4] rounded-xl ring-1 ring-white/5 transition duration-300 group-hover:shadow-xl group-hover:shadow-violet-900/40 group-hover:ring-violet-500/50 ${
-              shouldBlurMature ? "blur-md group-hover:blur-none" : ""
+              isMature ? "blur-md group-hover:blur-none" : ""
             }`}
           />
           <span className="absolute left-2 top-2 rounded-md bg-black/65 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white backdrop-blur">
