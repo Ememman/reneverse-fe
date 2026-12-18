@@ -53,13 +53,11 @@ export function MangaDetailView({
   manga,
   chapters,
   chaptersError,
-  isExternalProvider,
   relatedSlot,
 }: {
   manga: Manga;
   chapters: Chapter[];
   chaptersError?: { kind: ApiErrorKind; message: string } | null;
-  isExternalProvider: boolean;
   relatedSlot?: ReactNode;
 }) {
   const allTags = manga.tags?.length ? manga.tags : (manga.genres ?? []);
@@ -168,18 +166,18 @@ export function MangaDetailView({
             </div>
 
             <div className="mt-5 flex flex-wrap items-start gap-3">
-              {!isExternalProvider ? <ReadActions mangaId={manga.id} chapters={chapters} /> : null}
+              <ReadActions mangaId={manga.id} chapters={chapters} />
               {manga.externalUrl ? (
                 <a
                   href={manga.externalUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={isExternalProvider ? "btn btn-primary !px-5 !py-3" : "btn btn-ghost !px-5 !py-3"}
+                  className="btn btn-ghost !px-5 !py-3"
                 >
                   Open on {PROVIDER_LABELS[manga.provider ?? ""] ?? "Official Source"}
                 </a>
               ) : null}
-              {!isExternalProvider ? <BookmarkButton mangaId={manga.id} /> : null}
+              <BookmarkButton mangaId={manga.id} />
               <ShareButton title={manga.title} />
             </div>
           </div>

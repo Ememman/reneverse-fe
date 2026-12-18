@@ -27,8 +27,6 @@ export const CONTENT_RATING_STYLES: Record<ContentRating, string> = {
 
 export const PROVIDER_LABELS: Record<string, string> = {
   mangadex: "MangaDex",
-  anilist: "AniList",
-  all: "All Sources",
 };
 
 export const STATUS_LABELS: Record<MangaStatus, string> = {
@@ -82,6 +80,15 @@ export function timeAgo(iso: string | null | undefined, now: number = Date.now()
   return formatDate(iso);
 }
 
+/** Safely decodes a Next.js route param (avoids double-encoding when passed to `encodeURIComponent`). */
+export function decodeParam(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
 /** Builds a canonical `/browse` URL, omitting default parameters. */
 export function buildBrowseHref(query: MangaQuery): string {
   const params = new URLSearchParams();
@@ -92,7 +99,7 @@ export function buildBrowseHref(query: MangaQuery): string {
       value !== "" &&
       !(key === "page" && value === 1) &&
       !(key === "sort" && value === "latest") &&
-      !(key === "provider" && value === "mangadex")
+      !(key === "provider" && value === "all")
     ) {
       params.set(key, String(value));
     }

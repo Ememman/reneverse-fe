@@ -7,14 +7,15 @@ import { MangaDetailSkeleton, MangaDetailView } from "@/components/manga/MangaDe
 import { ApiNotice, SectionHeading } from "@/components/ui";
 import { load } from "@/lib/api/client";
 import { mangaApi } from "@/lib/api/endpoints";
+import { decodeParam } from "@/lib/format";
 import type { Chapter } from "@/types/api";
 
 async function MangaDetail({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  const isExternalProvider = id.startsWith("anilist:");
+  const { id: rawId } = await params;
+  const id = decodeParam(rawId);
   const [mangaResult, chaptersResult] = await Promise.all([
     load(() => mangaApi.getById(id)),
-    isExternalProvider ? Promise.resolve({ ok: true as const, data: [] as Chapter[] }) : load(() => mangaApi.chapters(id)),
+    load(() => mangaApi.chapters(id)),
   ]);
 
   if (!mangaResult.ok) {
@@ -22,7 +23,6 @@ async function MangaDetail({ params }: { params: Promise<{ id: string }> }) {
       return (
         <AuthedMangaDetailFallback
           id={id}
-          isExternalProvider={isExternalProvider}
           serverError={mangaResult.error}
         />
       );
@@ -38,7 +38,6 @@ async function MangaDetail({ params }: { params: Promise<{ id: string }> }) {
       manga={manga}
       chapters={chapters}
       chaptersError={chaptersResult.ok ? null : chaptersResult.error}
-      isExternalProvider={isExternalProvider}
       relatedSlot={
         <Suspense fallback={null}>
           <RelatedSection mangaId={manga.id} />

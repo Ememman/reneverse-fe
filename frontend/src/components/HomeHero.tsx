@@ -137,13 +137,13 @@ export function HomeHero() {
               {
                 id: "manga",
                 title: "Japanese Manga",
-                subtitle: "MangaDex & AniList",
+                subtitle: "MangaDex Catalog",
                 accent: "bg-gradient-to-br from-fuchsia-600/85 to-violet-900/90",
               },
               {
                 id: "manhua",
                 title: "Manhua & Comics",
-                subtitle: "Multi-source Catalog",
+                subtitle: "All in One Place",
                 accent: "bg-gradient-to-br from-pink-600/80 to-purple-950/90",
               },
             ]}

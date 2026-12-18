@@ -4,14 +4,13 @@ import { Funnel, Layers, Magnifier, Sliders, Tag as TagIcon, Xmark } from "@grav
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { SelectDropdown, type DropdownOption } from "@/components/SelectDropdown";
-import { CONTENT_RATING_LABELS, PROVIDER_LABELS, STATUS_LABELS, TYPE_LABELS, buildBrowseHref } from "@/lib/format";
+import { CONTENT_RATING_LABELS, STATUS_LABELS, TYPE_LABELS, buildBrowseHref } from "@/lib/format";
 import {
   CONTENT_RATINGS,
   MANGA_STATUSES,
   MANGA_TYPES,
   type ContentRating,
   type Genre,
-  type MangaProvider,
   type MangaQuery,
 } from "@/types/api";
 
@@ -21,12 +20,6 @@ const SORT_OPTIONS: DropdownOption[] = [
   { value: "rating", label: "Highest rated" },
   { value: "newest", label: "Newest added" },
   { value: "title", label: "Title A–Z" },
-];
-
-const PROVIDER_OPTIONS: DropdownOption[] = [
-  { value: "mangadex", label: PROVIDER_LABELS.mangadex },
-  { value: "anilist", label: PROVIDER_LABELS.anilist },
-  { value: "all", label: PROVIDER_LABELS.all },
 ];
 
 const RATING_OPTIONS: DropdownOption[] = [
@@ -121,7 +114,6 @@ export function BrowseFilters({
       query.status ||
       query.genre ||
       query.tags ||
-      (query.provider && query.provider !== "mangadex") ||
       query.contentRating ||
       query.year ||
       (query.sort && query.sort !== "latest"),
@@ -219,16 +211,8 @@ export function BrowseFilters({
         </div>
       </form>
 
-      {/* Secondary multi-source & rating filters */}
+      {/* Secondary rating & year filters */}
       <div className="flex flex-wrap items-center gap-2.5">
-        <SelectDropdown
-          ariaLabel="Source provider"
-          value={query.provider ?? "mangadex"}
-          options={PROVIDER_OPTIONS}
-          onChange={(v) => applyPatch({ provider: (v || "mangadex") as MangaProvider })}
-          className="w-40"
-        />
-
         <SelectDropdown
           ariaLabel="Content rating"
           value={query.contentRating ?? ""}
