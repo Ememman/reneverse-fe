@@ -8,7 +8,7 @@
 export type UserRole = "user" | "admin";
 
 export type ContentRating = "safe" | "teen" | "mature_17_plus" | "adult_18_plus";
-export type MangaProvider = "mangadex" | "anilist" | "all";
+export type MangaProvider = "mangadex";
 
 export const CONTENT_RATINGS: ContentRating[] = [
   "safe",

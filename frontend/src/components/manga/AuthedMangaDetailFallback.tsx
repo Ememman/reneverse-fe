@@ -17,20 +17,16 @@ import type { Chapter, Manga } from "@/types/api";
  */
 export function AuthedMangaDetailFallback({
   id,
-  isExternalProvider,
   serverError,
 }: {
   id: string;
-  isExternalProvider: boolean;
   serverError: { kind: ApiErrorKind; status: number; message: string };
 }) {
   const { status } = useAuth();
   const detail = useAuthedQuery(`manga-detail:${id}`, async (token) => {
     const [mangaResult, chaptersResult, relatedResult] = await Promise.all([
       load(() => mangaApi.getById(id, token)),
-      isExternalProvider
-        ? Promise.resolve({ ok: true as const, data: [] as Chapter[] })
-        : load(() => mangaApi.chapters(id, token)),
+      load(() => mangaApi.chapters(id, token)),
       load(() => mangaApi.related(id, 6, token)),
     ]);
     return { mangaResult, chaptersResult, relatedResult };
@@ -107,7 +103,6 @@ export function AuthedMangaDetailFallback({
       manga={manga}
       chapters={chapters}
       chaptersError={chaptersError}
-      isExternalProvider={isExternalProvider}
       relatedSlot={
         related.length > 0 ? (
           <section className="pt-4">
