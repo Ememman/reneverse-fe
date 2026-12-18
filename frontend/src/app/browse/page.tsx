@@ -13,7 +13,6 @@ import {
   MANGA_STATUSES,
   MANGA_TYPES,
   type ContentRating,
-  type MangaProvider,
   type MangaQuery,
   type MangaStatus,
   type MangaType,
@@ -24,7 +23,6 @@ export const metadata: Metadata = { title: "Browse" };
 type SearchParams = Record<string, string | string[] | undefined>;
 
 const SORTS: NonNullable<MangaQuery["sort"]>[] = ["relevance", "latest", "popular", "rating", "newest", "title"];
-const PROVIDERS: MangaProvider[] = ["mangadex", "anilist", "all"];
 const PAGE_SIZE = 24;
 
 function first(v: string | string[] | undefined): string | undefined {
@@ -35,7 +33,6 @@ function parseQuery(sp: SearchParams): MangaQuery {
   const type = first(sp.type);
   const status = first(sp.status);
   const sort = first(sp.sort);
-  const provider = first(sp.provider);
   const contentRating = first(sp.contentRating);
   const year = Number(first(sp.year));
   const page = Number(first(sp.page) ?? 1);
@@ -45,7 +42,6 @@ function parseQuery(sp: SearchParams): MangaQuery {
     status: MANGA_STATUSES.includes(status as MangaStatus) ? (status as MangaStatus) : undefined,
     genre: first(sp.genre) || undefined,
     tags: first(sp.tags) || undefined,
-    provider: PROVIDERS.includes(provider as MangaProvider) ? (provider as MangaProvider) : undefined,
     contentRating: CONTENT_RATINGS.includes(contentRating as ContentRating)
       ? (contentRating as ContentRating)
       : undefined,

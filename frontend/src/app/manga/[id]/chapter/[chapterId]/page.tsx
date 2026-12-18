@@ -6,10 +6,12 @@ import { ReaderSkeleton } from "@/components/reader/ReaderSkeleton";
 import { ApiNotice } from "@/components/ui";
 import { load } from "@/lib/api/client";
 import { mangaApi } from "@/lib/api/endpoints";
-import { buildChapterReaderProps } from "@/lib/format";
+import { buildChapterReaderProps, decodeParam } from "@/lib/format";
 
 async function Reader({ params }: { params: Promise<{ id: string; chapterId: string }> }) {
-  const { id: mangaId, chapterId } = await params;
+  const { id: rawMangaId, chapterId: rawChapterId } = await params;
+  const mangaId = decodeParam(rawMangaId);
+  const chapterId = decodeParam(rawChapterId);
 
   const [mangaResult, chapterResult, listResult, navResult] = await Promise.all([
     load(() => mangaApi.getById(mangaId)),
